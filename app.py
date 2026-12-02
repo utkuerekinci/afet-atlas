@@ -507,6 +507,23 @@ if st.session_state.get('v34_bolum') not in MODULES:
     st.session_state['v34_bolum']='Genel Bakış'
 module=st.session_state['v34_bolum']
 
+# Sayfa değiştirirken Streamlit eski sayfanın bileşenlerini yeni kod bitene kadar
+# tutabilir. Önceki sayfanın filtrelerini gösterme (videoda görülen 'hayalet').
+# Bu CSS bütün uygulamayı etkilemez; yalnızca eski sayfanın filtre konteynerini gizler.
+if module == 'Genel Bakış':
+    _atlas_stale_filter_css = '.stApp .st-key-atlas_disaster_filters {display:none!important;}'
+elif module == 'Afet Analizi':
+    _atlas_stale_filter_css = '.stApp .st-key-home_filter_row {display:none!important;}'
+else:
+    _atlas_stale_filter_css = ('.stApp .st-key-atlas_disaster_filters,'
+                               '.stApp .st-key-home_filter_row {display:none!important;}')
+st.markdown('<style>' + _atlas_stale_filter_css + '</style>', unsafe_allow_html=True)
+
+
+def _atlas_menu_sec(target: str) -> None:
+    """Düğmenin normal tek Streamlit rerun'ından önce sayfayı değiştir."""
+    st.session_state['v34_bolum'] = target
+
 
 def git_modul(target: str) -> None:
     st.session_state['v34_bolum']=target
@@ -531,32 +548,31 @@ with st.container(key='atlas_desktop_nav'):
     nav_cols=st.columns([1.05,1.1,1.18,1.35,.83,.75,1.28,.96],gap='small')
     for index, target in enumerate(nav_items):
         with nav_cols[index]:
-            if st.button(target,key='top_nav_'+str(index),
-                         type='primary' if module==target else 'secondary',
-                         use_container_width=True):
-                git_modul(target)
+            st.button(target,key='top_nav_'+str(index),
+                      type='primary' if module==target else 'secondary',
+                      use_container_width=True,
+                      on_click=_atlas_menu_sec, args=(target,))
 
 
 with st.sidebar:
     st.markdown('<div class="overline"><span class="dot"></span> BBY261 · İLERİ PROGRAMLAMA</div>'
                 '<div class="sidebar-head">AFET ATLAS</div>'
                 '<div class="sidebar-small">☰ Menü · Bölümler</div>',unsafe_allow_html=True)
-    if st.button('⌂  Genel Bakış',key='nav_home',type='primary' if module=='Genel Bakış' else 'secondary',use_container_width=True):
-        git_modul('Genel Bakış')
+    st.button('⌂  Genel Bakış',key='nav_home',type='primary' if module=='Genel Bakış' else 'secondary',
+              use_container_width=True,on_click=_atlas_menu_sec,args=('Genel Bakış',))
     with st.expander('▾  Analizler',expanded=module in ('Afet Analizi','Yaşam Kalitesi','Ticari Potansiyel')):
         for caption,target in [('🌦️ Afet Analizi','Afet Analizi'),('🏡 Yaşam Kalitesi','Yaşam Kalitesi'),('🏪 Ticari Potansiyel','Ticari Potansiyel')]:
-            if st.button(caption,key='nav_'+target,type='primary' if module==target else 'secondary',use_container_width=True):
-                git_modul(target)
+            st.button(caption,key='nav_'+target,type='primary' if module==target else 'secondary',
+                      use_container_width=True,on_click=_atlas_menu_sec,args=(target,))
     # v4.6: v4.5'te yanlışlıkla görünmez hâle gelen üç sayfa bağlantısı geri getirildi.
     # Veri ve Yöntem ve Yardım sayfalarının kendisi zaten mevcut; menü düğmeleri eksikti.
     for caption,target in [('✦  Siz Sorun','Siz Sorun'),('ⓘ  Yardım','Yardım'),
                            ('▤  Veri ve Yöntem','Veri ve Yöntem')]:
-        if st.button(caption,key='nav_'+target,
-                     type='primary' if module==target else 'secondary',
-                     use_container_width=True):
-            git_modul(target)
-    if st.button('ⓘ  Hakkımızda',key='nav_about',use_container_width=True):
-        git_modul('Hakkımızda')
+        st.button(caption,key='nav_'+target,
+                  type='primary' if module==target else 'secondary',
+                  use_container_width=True,on_click=_atlas_menu_sec,args=(target,))
+    st.button('ⓘ  Hakkımızda',key='nav_about',use_container_width=True,
+              on_click=_atlas_menu_sec,args=('Hakkımızda',))
     st.caption('Seçili il: '+st.session_state.get('secilen_il','Ankara'))
     # Afet türü ve deprem filtreleri v4.5'teki gibi haritanın yakınında kalır.
 

@@ -314,8 +314,7 @@ button[data-testid="stSidebarCollapseButton"]::after {
 [data-testid="stMetricLabel"] {font-size:.75rem!important;}
 @media (max-width:1100px) {
  [data-testid="stMain"] .block-container {padding:.85rem 1.05rem 3rem;max-width:100%;}
- [data-testid="stHorizontalBlock"] {flex-wrap:wrap!important;gap:.85rem!important;}
- [data-testid="stHorizontalBlock"] [data-testid="stColumn"] {min-width:min(100%,300px)!important;flex:1 1 100%!important;width:100%!important;}
+ /* Streamlit doğal responsive düzenini kullanır; global sütun zorlaması kaldırıldı. */
  .metrics{grid-template-columns:repeat(2,minmax(0,1fr));}
  .atlas-action{min-height:0;padding:13px 16px;}
 }
@@ -484,20 +483,7 @@ st.markdown("""<style>
 .atlas-inline-intro strong{color:#f3f8ff;font-weight:750;}
 @media(max-width:700px){.atlas-inline-intro{font-size:11.5px;line-height:1.35;margin-bottom:6px;}}
 
-/* v15: harita başlığı ve nasıl kullanılır aynı çizgide, gereksiz boşluk yok. */
-.stApp .st-key-atlas_map_heading{margin:0 0 3px!important;}
-.stApp .st-key-atlas_map_heading [data-testid="stHorizontalBlock"]{
- display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:.65rem!important;
-}
-.stApp .st-key-atlas_map_heading [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]{
- min-width:0!important;width:0!important;flex:4.1 1 0!important;
-}
-.stApp .st-key-atlas_map_heading [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2){
- flex:1.1 1 0!important;min-width:155px!important;
-}
-.atlas-map-heading-title{font:700 clamp(15px,1.5vw,21px) 'Space Grotesk',sans-serif;
- color:#f1f8ff;line-height:1.28;letter-spacing:-.025em;padding:3px 0;}
-.stApp .st-key-atlas_map_heading [data-testid="stPopover"]{margin:0!important;}
+/* Afet filtreleri yatay tutulur; yardım düğmesine özel yerleşim uygulanmaz. */
 .stApp .st-key-atlas_disaster_filter_toolbar [data-testid="stHorizontalBlock"]{
  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:.55rem!important;
 }
@@ -530,7 +516,6 @@ st.markdown("""<style>
  .stApp .st-key-atlas_disaster_filter_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]{
    min-width:125px!important;width:auto!important;
  }
- .stApp .st-key-atlas_map_heading [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2){min-width:140px!important;}
 }
 </style>""",unsafe_allow_html=True)
 
@@ -648,7 +633,7 @@ def heading(section: str, text: str, description: str, overview: bool=False):
     )
 
 
-def yardim_ipucu(konu: str, harita_basligi: str | None = None) -> None:
+def yardim_ipucu(konu: str) -> None:
     metinler={
         'Genel Bakış': 'Yaşam, Ticaret veya Afet seç. Göstergenin değişmesi haritayı günceller. Bir ilin renkli alanına tıklayarak kısa özetini aç, ardından Ayrıntıya Git ile devam et.',
         'Afet Analizi': 'Harita filtreleri satırının ilk kutusundan afet türünü seç. Deprem için başlangıç ve bitiş yılı, minimum büyüklük ve il sınırı yakınlığı aynı satırdadır. Diğer afetlerde veri yılı ve varsa harita göstergesini ayarla. Haritadan bir il seçerek sağdaki kayıtlarını incele.',
@@ -657,23 +642,12 @@ def yardim_ipucu(konu: str, harita_basligi: str | None = None) -> None:
         'Siz Sorun': 'Örnek soru seç veya kendi sorunu yaz. Soruyu Gönder düğmesiyle Afet Atlas asistanından cevap al.',
         'Veri ve Yöntem': 'Veri kaynaklarını ve puanlamanın nasıl yapıldığını bu bölümde inceleyebilirsin.',
     }
-    # Başlık yardımın yanında; eski, ayrı harita başlığı tekrar çizilmez.
-    if harita_basligi:
-        with st.container(key='atlas_map_heading'):
-            caption_column, help_column = st.columns([4.1, 1.1], gap='small', vertical_alignment='center')
-            with caption_column:
-                st.markdown(f'<div class="atlas-map-heading-title">{escape(harita_basligi)}</div>',
-                            unsafe_allow_html=True)
-            help_target=help_column
-    else:
-        help_target=st.container()
-    with help_target:
-        # Sabit CSS anahtari: yardım düğmesi koyu temada kırmızı kalır.
-        with st.container(key='atlas_help_trigger'):
-            with st.popover('ⓘ Nasıl kullanılır?',use_container_width=True):
-                st.write(metinler.get(konu,'Bu sayfadaki göstergeleri seçerek karşılaştırma yapabilirsin.'))
-                if st.button('Yardım sayfasını aç',key='help_from_'+konu):
-                    git_modul('Yardım')
+    # Yardım düğmesi her sayfada önceki yerinde, doğal genişliğiyle gösterilir.
+    with st.container(key='atlas_help_trigger'):
+        with st.popover('ⓘ Nasıl kullanılır?',use_container_width=False):
+            st.write(metinler.get(konu,'Bu sayfadaki göstergeleri seçerek karşılaştırma yapabilirsin.'))
+            if st.button('Yardım sayfasını aç',key='help_from_'+konu):
+                git_modul('Yardım')
 
 
 def deprem_bul(y0:int,y1:int,m:float,d:int):
@@ -797,11 +771,11 @@ if module=='Genel Bakış':
         st.caption('Harita verileri yüklenemedi. Sayfayı yeniden açmayı dene.')
 
 elif module=='Yaşam Kalitesi':
-    yardim_ipucu('Yaşam Kalitesi', harita_basligi='Yaşam Kalitesi · Türkiye haritası')
+    yardim_ipucu('Yaşam Kalitesi')
     yasam_ticaret_sayfasi('yasam')
 
 elif module=='Ticari Potansiyel':
-    yardim_ipucu('Ticari Potansiyel', harita_basligi='Ticari Potansiyel · Türkiye haritası')
+    yardim_ipucu('Ticari Potansiyel')
     yasam_ticaret_sayfasi('ticaret')
 
 elif module=='Afet Analizi':
@@ -809,8 +783,7 @@ elif module=='Afet Analizi':
     aktif_afet=st.session_state.get('v36_disaster','Deprem')
     if aktif_afet not in afetler:
         aktif_afet='Deprem'
-    baslik='Deprem hareketliliği' if aktif_afet=='Deprem' else aktif_afet
-    yardim_ipucu('Afet Analizi',harita_basligi='Türkiye haritası · '+baslik)
+    yardim_ipucu('Afet Analizi')
     # Başlık/sıfırlama ve tür+yıl+büyüklük+mesafe kutuları aynı filtre alanında.
     with st.container(key='atlas_disaster_filters'):
         with st.container(key='atlas_disaster_filter_toolbar'):

@@ -465,8 +465,32 @@ st.markdown("""<style>
 .atlas-inline-intro strong{color:#f3f8ff;font-weight:750;}
 @media(max-width:700px){.atlas-inline-intro{font-size:11.5px;line-height:1.35;margin-bottom:6px;}}
 
-/* Afet filtrelerini Streamlit ilk çizimde wrap=False ile tek satırda yerleştirir.
-   Sonradan devreye giren özel flex CSS'leri kaldırıldı. Yardım butonu etkilenmez. */
+/* Filtre satırları: CSS grid ilk tarayıcı çiziminden itibaren tek sıra verir.
+   Streamlit'in responsive layout hesaplaması sırasında dikeye sıçramayı engeller.
+   Bu iki sınıf sadece filtre alanlarını hedefler; yardım ve haritalara dokunmaz. */
+.stApp .st-key-atlas_disaster_filter_row,
+.stApp .st-key-home_filter_row {overflow-x:auto!important;overflow-y:visible!important;}
+.stApp .st-key-atlas_disaster_filter_row [data-testid="stHorizontalBlock"] {
+ display:grid!important;
+ grid-template-columns:minmax(135px,1.12fr) minmax(125px,.95fr)
+                       minmax(125px,.95fr) minmax(142px,1.12fr)
+                       minmax(168px,1.48fr)!important;
+ min-width:725px!important;
+ gap:.55rem!important;align-items:start!important;
+}
+.stApp .st-key-home_filter_row [data-testid="stHorizontalBlock"] {
+ display:grid!important;
+ grid-template-columns:minmax(150px,1.08fr) minmax(150px,1.08fr)
+                       minmax(135px,.93fr) minmax(155px,1.11fr)!important;
+ min-width:670px!important;
+ gap:.55rem!important;align-items:start!important;
+}
+.stApp :is(.st-key-atlas_disaster_filter_row,.st-key-home_filter_row)
+ [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+ min-width:0!important;max-width:none!important;width:auto!important;
+ flex:none!important;
+}
+/* Diğer Streamlit sütunları, Nasıl Kullanılır alanı ve panel hizaları değişmez. */
 .stApp .st-key-atlas_disaster_filters {margin:0 0 2px!important;}
 .stApp .st-key-atlas_disaster_filter_row [data-testid="stSelectbox"] label p {
  font-size:12px!important;white-space:nowrap!important;
@@ -612,8 +636,10 @@ def deprem_bul(y0:int,y1:int,m:float,d:int):
     return sinirlar,depremler,iller,eslesenler
 
 
+@st.fragment
 def dis_dashboard(geo,depremler,illers,eslesenler,overview=False):
-    """Harita, seçilen ilin gerçek deprem kayıtları ve ikincil ülke karşılaştırması."""
+    """İl haritası ve paneli bağımsız yenilenir; filtreler yeniden çizilmez."""
+    y0,y1,m,distance=deprem_kapsami()
     st.markdown('<div class="quick-facts">'
                 f'<span>{len(depremler)} deprem kaydı</span><span>81 il</span>'
                 f'<span>En büyük M {depremler.mag.max():.1f}</span>'
@@ -622,7 +648,7 @@ def dis_dashboard(geo,depremler,illers,eslesenler,overview=False):
     selected=il_secimi(sorted(display.İl),'overview' if overview else 'disaster',label='Haritada incelenecek il')
     map_column, info_column=st.columns([2.1,1],gap='medium')
     with map_column:
-        ortak_harita(geo,display,'Toplam puan','Olay puanı','overview' if overview else 'disaster')
+        ortak_harita(geo,display,'Toplam puan','Olay puanı','overview' if overview else 'disaster',rerun_scope='fragment')
     selected=st.session_state.get('secilen_il',selected)
     with info_column:
       with st.container(border=True):

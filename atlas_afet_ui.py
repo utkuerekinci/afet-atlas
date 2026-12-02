@@ -44,10 +44,16 @@ def diger_afet_sayfasi(afet:str,filtre_sutunlari=None)->None:
     else:
         st.caption('2024 · Bölgesel yağış değişimi')
 
+    afet_harita_paneli(afet, year, record, df, col)
+
+
+@st.fragment
+def afet_harita_paneli(afet: str, year: int, record: dict, df: pd.DataFrame, col: str) -> None:
+    """Harita etkileşimleri yalnızca harita ve bilgi panelini günceller."""
     city=il_secimi(sorted(df.İl.tolist()),f'v36_{afet}_{year}',label='Şehir ara / seç')
     map_column,info_column=st.columns([2.1,1],gap='medium')
     with map_column:
-        ortak_harita(il_sinirlari(),df[['İl',col]].copy(),col,record['birim'],f'v36_{afet}_{year}_{col}')
+        ortak_harita(il_sinirlari(),df[['İl',col]].copy(),col,record['birim'],f'v36_{afet}_{year}_{col}',rerun_scope='fragment')
     city=st.session_state.get('secilen_il',city)
     row=df.set_index('İl').loc[city]
     with info_column:

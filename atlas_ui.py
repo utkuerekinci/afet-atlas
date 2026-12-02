@@ -45,9 +45,22 @@ def veri_yukle():
         return None, {'nufus':'Bulunamadı','sege':'Bulunamadı'}
 
 
+def _harita_yenile(scope: str) -> None:
+    """Yalnızca harita panelini yenile; ilk tam çalıştırmada güvenli geri dönüş."""
+    if scope == 'fragment':
+        try:
+            st.rerun(scope='fragment')
+        except st.errors.StreamlitAPIException:
+            # Kullanıcı çok erken tıklarsa ilk tam çalıştırmada fragment rerun
+            # henüz mümkün olmayabilir. Streamlit API'nin güvenli yolu budur.
+            st.rerun()
+    else:
+        st.rerun()
+
+
 def ortak_harita(sinirlar: dict, province: pd.DataFrame, col: str,
                  label: str, key: str, secim: bool = True, *, il_degerlerini_yaz: bool = False,
-                 yukseklik: int = 540):
+                 yukseklik: int = 540, rerun_scope: str = 'app'):
     """Tam il yüzeyinden tıklanabilir, sürüklenemeyen, tek kadrajlı atlas."""
     from streamlit_folium import st_folium
     from atlas_sabit_harita import hazirla_harita, il_olayi
@@ -69,7 +82,7 @@ def ortak_harita(sinirlar: dict, province: pd.DataFrame, col: str,
         if new in set(province['İl']) and new != chosen:
             st.session_state['secilen_il'] = new
             st.session_state['_atlas_zoom_city'] = True
-            st.rerun()
+            _harita_yenile(rerun_scope)
     v=pd.to_numeric(province[col],errors='coerce').dropna()
     if not v.empty:
         gradient = ('#db5964,#ef9c72,#f3c57a,#68b9a9,#257e9a'
@@ -88,7 +101,7 @@ def ortak_harita(sinirlar: dict, province: pd.DataFrame, col: str,
     if zoom:
         if st.button('← Türkiye görünümüne dön', key='map_reset_'+key):
             st.session_state['_atlas_zoom_city']=False
-            st.rerun()
+            _harita_yenile(rerun_scope)
 
 
 

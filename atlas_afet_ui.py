@@ -9,14 +9,21 @@ from atlas_afet_veri import safe_fire
 from atlas_gemini_yorum import afet_baglam, gemini_yorum_butonu
 
 
-def diger_afet_sayfasi(afet:str)->None:
+def diger_afet_sayfasi(afet:str,filtre_sutunlari=None)->None:
     if afet not in AFETLER:raise ValueError('Afet türü yok')
     years=[2024,2025] if afet=='Orman yangını' else [2024]
-    cc=st.columns([1.1,1.6,2.2])
-    with cc[0]:year=st.selectbox('Veri yılı',years,index=len(years)-1,key=f'afet_yil_{afet}',filter_mode=None)
+    # Kullanıcı afet türünü harita filtresinin ilk kutusunda zaten seçti.
+    # Veri yılı / yangın göstergesi aynı satırdaki diğer kutuları kullanır.
+    if filtre_sutunlari is None:
+        filtre_sutunlari=st.columns([1,1,1,1],gap='small')
+    with filtre_sutunlari[0]:
+        year=st.selectbox('Veri yılı',years,index=len(years)-1,
+                          key=f'afet_yil_{afet}',filter_mode=None)
     metric=None
     if afet=='Orman yangını':
-        with cc[1]:metric=st.selectbox('Harita göstergesi',['Yangın sayısı','Yanan alan (ha)'],key='v36_fire_metric',filter_mode=None)
+        with filtre_sutunlari[1]:
+            metric=st.selectbox('Harita göstergesi',['Yangın sayısı','Yanan alan (ha)'],
+                                key='v36_fire_metric',filter_mode=None)
     try:
         record=get(afet,year,metric)
     except (OSError, ValueError, KeyError, TypeError):
@@ -27,10 +34,9 @@ def diger_afet_sayfasi(afet:str)->None:
     df=record['tablo']
     col=record['harita_kolonu']
     known=int(df[col].notna().sum())
-    with cc[2]:
-        st.caption('Veri kaynağı: '+('OGM istatistiklerinden ikincil aktarım' if record['tip']=='ikincil_sayisal' else
-                                     'MGM yıllık raporu' if record['tip']=='rapor_kaniti' else 'MGM iklim raporu (bölge ortalaması)'))
-        st.markdown(f'[Kaynak belgesi / arşiv]({record["kaynak"]})')
+    st.caption('Veri kaynağı: '+('OGM istatistiklerinden ikincil aktarım' if record['tip']=='ikincil_sayisal' else
+                                 'MGM yıllık raporu' if record['tip']=='rapor_kaniti' else 'MGM iklim raporu (bölge ortalaması)')
+               + f' · [Kaynak belgesi / arşiv]({record["kaynak"]})')
     if record['tip']=='ikincil_sayisal':
         st.caption(f'{year} · Türkiye toplam yangın: {record["ulusal_toplam"]:,} · Kayıtlı il: {known}/81')
     elif record['tip']=='rapor_kaniti':
@@ -39,7 +45,6 @@ def diger_afet_sayfasi(afet:str)->None:
         st.caption('2024 · Bölgesel yağış değişimi')
 
     city=il_secimi(sorted(df.İl.tolist()),f'v36_{afet}_{year}',label='Şehir ara / seç')
-    st.markdown('#### Türkiye haritası · '+afet)
     map_column,info_column=st.columns([2.1,1],gap='medium')
     with map_column:
         ortak_harita(il_sinirlari(),df[['İl',col]].copy(),col,record['birim'],f'v36_{afet}_{year}_{col}')

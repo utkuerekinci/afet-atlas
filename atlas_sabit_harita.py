@@ -109,6 +109,9 @@ def hazirla_harita(tablo: pd.DataFrame, deger: str, etiket: str, secili: str, *,
         double_click_zoom=False, touch_zoom=False, box_zoom=False,
         keyboard=False, attribution_control=False, prefer_canvas=True,
         max_bounds=True,
+        # fit_bounds artık yalnızca tam yakınlaştırma değerlerine yuvarlanmaz;
+        # Türkiye görünümü gereksiz yere küçülmeden ekrana sığar.
+        zoom_snap=0.1, zoom_delta=0.25,
     )
     map_bg = '#0c1a2e'
     tooltip_bg = '#142a40'
@@ -173,5 +176,12 @@ def hazirla_harita(tablo: pd.DataFrame, deger: str, etiket: str, secili: str, *,
         minx,miny,maxx,maxy=shape(province_geom).bounds
         m.fit_bounds([[miny,minx],[maxy,maxx]],padding=(34,34),max_zoom=9)
     else:
-        m.fit_bounds([[35.6,25.4],[42.4,45.3]],padding=(8,8))
+        # Sabit ve geniş sınır tahminleri yerine gerçek 81 il geometrisinin
+        # tamamına göre kadraj: ülke görünür, gereksiz kenar boşluğu azalır.
+        all_bounds=[shape(feat['geometry']).bounds for feat in feats]
+        west=min(b[0] for b in all_bounds)
+        south=min(b[1] for b in all_bounds)
+        east=max(b[2] for b in all_bounds)
+        north=max(b[3] for b in all_bounds)
+        m.fit_bounds([[south,west],[north,east]],padding=(6,6))
     return m

@@ -345,7 +345,6 @@ def yasam_ticaret_sayfasi(mode:str):
     city=st.session_state.get('secilen_il','Ankara')
     if city not in province.İl.tolist():city='Ankara'
     name='Yaşam Kalitesi' if mode=='yasam' else 'Ticari Potansiyel'
-    st.markdown('#### '+name+' · Türkiye haritası')
     if mode=='yasam':
         options=['Nüfus (2025)','İlçe sayısı']
         if 'Ortalama ilçe SEGE sırası' in province:

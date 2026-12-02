@@ -452,29 +452,11 @@ st.markdown("""<style>
  [data-testid="stMain"] .block-container{padding-left:1rem!important;padding-right:1rem!important}
 }
 
-/* Genel Bakış: dört combobox her genişlikte aynı yatay satırda kalır. */
-.stApp .st-key-home_filter_row [data-testid="stHorizontalBlock"] {
- display:flex!important; flex-wrap:nowrap!important; align-items:flex-start!important;
- gap:.55rem!important;
-}
-.stApp .st-key-home_filter_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
- flex:1 1 0!important; width:0!important; min-width:0!important;
-}
-.stApp .st-key-home_filter_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(1) {flex:1.08 1 0!important;}
-.stApp .st-key-home_filter_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2) {flex:1.08 1 0!important;}
-.stApp .st-key-home_filter_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(3) {flex:.93 1 0!important;}
-.stApp .st-key-home_filter_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(4) {flex:1.11 1 0!important;}
-.stApp .st-key-home_filter_row [data-testid="stSelectbox"] {min-width:0!important;}
-.stApp .st-key-home_filter_row [data-testid="stSelectbox"] [role="group"] {min-width:0!important;}
+/* Genel Bakış: ilk çizimden itibaren Streamlit'in yerel nowrap sütunları.
+   Sütunların düzeni st.columns(..., wrap=False) ile belirlenir;
+   CSS ile sonradan flex yönünü değiştirmek ilk yüklemede zıplama yaratır. */
 .stApp .st-key-home_filter_row [data-testid="stSelectbox"] label p {font-size:12px!important;}
 .stApp .st-key-home_filter_row [data-testid="stSelectbox"] input {font-size:13px!important;}
-@media(max-width:760px){
- .stApp .st-key-home_filter_row {overflow-x:auto!important;}
- .stApp .st-key-home_filter_row [data-testid="stHorizontalBlock"] {min-width:710px!important;}
- .stApp .st-key-home_filter_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
-  min-width:155px!important;flex:1 1 155px!important;width:auto!important;
- }
-}
 
 /* Genel bakış açıklaması üst başlıkla birleşir; harita ilk ekranda görünür. */
 .atlas-brand{margin-bottom:5px!important;}
@@ -483,40 +465,14 @@ st.markdown("""<style>
 .atlas-inline-intro strong{color:#f3f8ff;font-weight:750;}
 @media(max-width:700px){.atlas-inline-intro{font-size:11.5px;line-height:1.35;margin-bottom:6px;}}
 
-/* Afet filtreleri yatay tutulur; yardım düğmesine özel yerleşim uygulanmaz. */
-.stApp .st-key-atlas_disaster_filter_toolbar [data-testid="stHorizontalBlock"]{
- display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:.55rem!important;
+/* Afet filtrelerini Streamlit ilk çizimde wrap=False ile tek satırda yerleştirir.
+   Sonradan devreye giren özel flex CSS'leri kaldırıldı. Yardım butonu etkilenmez. */
+.stApp .st-key-atlas_disaster_filters {margin:0 0 2px!important;}
+.stApp .st-key-atlas_disaster_filter_row [data-testid="stSelectbox"] label p {
+ font-size:12px!important;white-space:nowrap!important;
 }
-.stApp .st-key-atlas_disaster_filter_toolbar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]{
- min-width:0!important;width:0!important;flex:5 1 0!important;
-}
-.stApp .st-key-atlas_disaster_filter_toolbar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2){
- flex:1 1 0!important;min-width:102px!important;
-}
-/* Beş afet filtresi masaüstünde kesinlikle ikinci satıra düşmez. */
-.stApp .st-key-atlas_disaster_filters{margin:0 0 2px!important;}
-.stApp .st-key-atlas_disaster_filter_row{width:100%;}
-.stApp .st-key-atlas_disaster_filter_row [data-testid="stHorizontalBlock"]{
- display:flex!important;flex-wrap:nowrap!important;align-items:flex-start!important;gap:.55rem!important;
-}
-.stApp .st-key-atlas_disaster_filter_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]{
- flex:1 1 0!important;width:0!important;min-width:0!important;
-}
-.stApp .st-key-atlas_disaster_filter_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(1){flex:1.12 1 0!important;}
-.stApp .st-key-atlas_disaster_filter_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2),
-.stApp .st-key-atlas_disaster_filter_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(3){flex:.95 1 0!important;}
-.stApp .st-key-atlas_disaster_filter_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(4){flex:1.12 1 0!important;}
-.stApp .st-key-atlas_disaster_filter_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(5){flex:1.48 1 0!important;}
-.stApp .st-key-atlas_disaster_filter_row [data-testid="stSelectbox"] label p{font-size:12px!important;white-space:nowrap!important;}
-.stApp .st-key-atlas_disaster_filter_row [data-testid="stSelectbox"] input{font-size:13px!important;}
-.stApp .st-key-atlas_disaster_filters .filter-strip-title{margin:0!important;padding:0 0 2px!important;}
-@media(max-width:820px){
- .stApp .st-key-atlas_disaster_filter_row{overflow-x:auto!important;overflow-y:hidden!important;}
- .stApp .st-key-atlas_disaster_filter_row [data-testid="stHorizontalBlock"]{min-width:805px!important;}
- .stApp .st-key-atlas_disaster_filter_row [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]{
-   min-width:125px!important;width:auto!important;
- }
-}
+.stApp .st-key-atlas_disaster_filter_row [data-testid="stSelectbox"] input {font-size:13px!important;}
+.stApp .st-key-atlas_disaster_filters .filter-strip-title {margin:0!important;padding:0 0 2px!important;}
 </style>""",unsafe_allow_html=True)
 
 # ---------- v4.3: yerleşik hamburger ile açılan menü + katlanabilir analizler ----------
@@ -721,7 +677,7 @@ if module=='Genel Bakış':
         # Genel Bakış filtreleri tek satırda, soldan sağa aynı hizada kalır.
         # Dar ekranlarda yatay kaydırılır; diğer ekranların sütunları etkilenmez.
         with st.container(key='home_filter_row'):
-            topic_column,filter_column,city_column,district_column=st.columns([1.08,1.08,0.93,1.11],gap='small')
+            topic_column,filter_column,city_column,district_column=st.columns([1.08,1.08,0.93,1.11],gap='small',wrap=False)
             with topic_column:
                 topic=st.selectbox('Keşif alanı',OVERVIEW_TOPICS,key='home_v40_topic',filter_mode=None)
             labels=available_layers(provinces,topic)
@@ -787,7 +743,7 @@ elif module=='Afet Analizi':
     # Başlık/sıfırlama ve tür+yıl+büyüklük+mesafe kutuları aynı filtre alanında.
     with st.container(key='atlas_disaster_filters'):
         with st.container(key='atlas_disaster_filter_toolbar'):
-            filtre_title, reset_area = st.columns([5,1.0],gap='small',vertical_alignment='center')
+            filtre_title, reset_area = st.columns([5,1.0],gap='small',vertical_alignment='center',wrap=False)
             with filtre_title:
                 st.markdown('<div class="filter-strip-title">◉ HARİTA FİLTRELERİ</div>',
                             unsafe_allow_html=True)
@@ -801,7 +757,7 @@ elif module=='Afet Analizi':
                     st.rerun()
         with st.container(key='atlas_disaster_filter_row'):
             tur_kutusu, y0_kutusu, y1_kutusu, buyukluk_kutusu, mesafe_kutusu = st.columns(
-                [1.12, 0.95, 0.95, 1.12, 1.48],gap='small')
+                [1.12, 0.95, 0.95, 1.12, 1.48],gap='small',wrap=False)
             with tur_kutusu:
                 disaster=st.selectbox('Afet türü',afetler,key='v36_disaster',
                                       help='Haritada gösterilecek afet türünü seç.',filter_mode=None)

@@ -507,17 +507,8 @@ if st.session_state.get('v34_bolum') not in MODULES:
     st.session_state['v34_bolum']='Genel Bakış'
 module=st.session_state['v34_bolum']
 
-# Sayfa değiştirirken Streamlit eski sayfanın bileşenlerini yeni kod bitene kadar
-# tutabilir. Önceki sayfanın filtrelerini gösterme (videoda görülen 'hayalet').
-# Bu CSS bütün uygulamayı etkilemez; yalnızca eski sayfanın filtre konteynerini gizler.
-if module == 'Genel Bakış':
-    _atlas_stale_filter_css = '.stApp .st-key-atlas_disaster_filters {display:none!important;}'
-elif module == 'Afet Analizi':
-    _atlas_stale_filter_css = '.stApp .st-key-home_filter_row {display:none!important;}'
-else:
-    _atlas_stale_filter_css = ('.stApp .st-key-atlas_disaster_filters,'
-                               '.stApp .st-key-home_filter_row {display:none!important;}')
-st.markdown('<style>' + _atlas_stale_filter_css + '</style>', unsafe_allow_html=True)
+# v20: Sayfa içeriği tek bir st.empty() konteynerinde değiştiriliyor.
+# Eski widgetları CSS ile gizleme yaklaşımı kaldırıldı.
 
 
 def _atlas_menu_sec(target: str) -> None:
@@ -579,6 +570,11 @@ with st.sidebar:
 # BaseWeb selectbox, acilir yardim ve Gemini butonlari: koyu tema ortak kontrol stili.
 st.markdown(ortak_kontrol_css(),unsafe_allow_html=True)
 kaydirma_butonu()
+
+# Sayfa geçişinde eski modülün bütün öğeleri tek bir BlockNode altında kalır.
+# Yeni sayfa bu alanın yeni container içeriği olarak yazılır; harita ve filtreler
+# birbirinden bağımsız "stale" düğümler gibi ekranda asılı kalmaz.
+_atlas_page_mount = st.empty()
 
 
 def deprem_kapsami() -> tuple[int,int,float,int]:
@@ -707,352 +703,356 @@ def dis_dashboard(geo,depremler,illers,eslesenler,overview=False):
             st.dataframe(hareketliligi_yuksek_bes_il(display),hide_index=True,use_container_width=True)
 
 
-if module=='Genel Bakış':
-    yardim_ipucu('Genel Bakış')
-    try:
-        with st.spinner('Türkiye atlası hazırlanıyor...'):
-            raw, overview_status=veri_yukle()
-            if raw is None:
-                st.stop()
-            geo=il_sinirlari()
-            districts,provinces=prepare_provinces(raw,geo)
-        # Genel Bakış filtreleri tek satırda, soldan sağa aynı hizada kalır.
-        # Dar ekranlarda yatay kaydırılır; diğer ekranların sütunları etkilenmez.
-        with st.container(key='home_filter_row'):
-            topic_column,filter_column,city_column,district_column=st.columns([1.08,1.08,0.93,1.11],gap='small',wrap=False)
-            with topic_column:
-                topic=st.selectbox('Keşif alanı',OVERVIEW_TOPICS,key='home_v40_topic',filter_mode=None)
-            labels=available_layers(provinces,topic)
-            if labels:
-                with filter_column:
-                    layer=st.selectbox('Harita göstergesi',labels,key='home_v40_layer_'+topic,
-                                       help='Haritada renklendirilecek veriyi seç.',filter_mode=None)
-                with city_column:
-                    city=il_secimi(sorted(provinces['İl'].tolist()),'home_v40',label='Şehir ara / seç')
-                with district_column:
-                    ilce_arama(districts,'home_v40',label='İlçe ile il bul')
-        if not labels:
-            st.caption('Bu keşif alanına ait harita verisi bulunamadı.')
-        else:
-            layer_data,layer_col,layer_text=layer_frame(provinces,topic,layer)
-            map_column, info_column=st.columns([2.2,1],gap='medium')
-            with map_column:
-                ortak_harita(geo,layer_data,layer_col,layer_text,'home_v40')
-            city=st.session_state.get('secilen_il',city)
-            details=city_summary(districts,provinces,city,topic,layer,
-                                 safety_snapshot=layer_data if topic=='Doğal afetler' else None)
-            population_text=f'{details["nufus"]:,}'.replace(',','.')
-            words=str(details['text']).split('. ')
-            short='.'.join([]) if not words else '. '.join(words[:2]).rstrip('.')+'.'
-            with info_column:
-                with st.container(border=True):
-                    st.markdown(f'### 📍 {escape(city)}')
-                    st.markdown(f'<div class="quick-facts"><span>{population_text} nüfus</span><span>{details["ilce"]} ilçe</span></div>',unsafe_allow_html=True)
-                    fact_col, learn_col = st.columns([1.1, 1.25], gap='small', vertical_alignment='center')
-                    with fact_col:
-                        st.markdown(f'<div class="quick-facts"><span>{escape(str(details["key_label"]))}: {escape(str(details["key_value"]))}</span></div>',unsafe_allow_html=True)
-                    with learn_col:
-                        extra_text = genel_bakis_detay_kontrolu(
-                            il_baglam(districts,provinces,city,topic,layer,details),
-                            key='home_city',
-                        )
-                    # Ayrıntı, kısa açıklamanın yerini alır; yanına veya altına
-                    # ikinci kez yazılmaz. Kapatınca Python açıklaması geri gelir.
-                    st.write(extra_text if extra_text else short)
-                    st.markdown('**Bu ili analiz et**')
-                    for idx,target in enumerate(('Afet Analizi','Yaşam Kalitesi','Ticari Potansiyel')):
-                        if st.button(target+' →',key='home_city_nav_'+str(idx),use_container_width=True, type='primary'):
-                            git_modul(target)
-    except Exception:
-        import logging
-        logging.getLogger(__name__).exception('Genel Bakış haritası oluşturulamadı')
-        st.caption('Harita verileri yüklenemedi. Sayfayı yeniden açmayı dene.')
-
-elif module=='Yaşam Kalitesi':
-    yardim_ipucu('Yaşam Kalitesi')
-    yasam_ticaret_sayfasi('yasam')
-
-elif module=='Ticari Potansiyel':
-    yardim_ipucu('Ticari Potansiyel')
-    yasam_ticaret_sayfasi('ticaret')
-
-elif module=='Afet Analizi':
-    afetler=['Deprem','Orman yangını','Sel / taşkın','Heyelan','Çığ','Fırtına','Kuraklık']
-    aktif_afet=st.session_state.get('v36_disaster','Deprem')
-    if aktif_afet not in afetler:
-        aktif_afet='Deprem'
-    yardim_ipucu('Afet Analizi')
-    # Başlık/sıfırlama ve tür+yıl+büyüklük+mesafe kutuları aynı filtre alanında.
-    with st.container(key='atlas_disaster_filters'):
-        with st.container(key='atlas_disaster_filter_toolbar'):
-            filtre_title, reset_area = st.columns([5,1.0],gap='small',vertical_alignment='center',wrap=False)
-            with filtre_title:
-                st.markdown('<div class="filter-strip-title">◉ HARİTA FİLTRELERİ</div>',
-                            unsafe_allow_html=True)
-            with reset_area:
-                if aktif_afet=='Deprem' and st.button('↺ Sıfırla',key='v45_reset_deprem',
-                               help='2025 yılı ve M ≥ 4.5 başlangıç filtrelerine dön.',
-                               use_container_width=True):
-                    for widget_key in ('v45_year_start','v45_year_end','v45_min_m','v45_distance'):
-                        st.session_state.pop(widget_key,None)
-                    st.session_state.update(_atlas_y0=2025,_atlas_y1=2025,_atlas_m=4.5,_atlas_mesafe=0)
-                    st.rerun()
-        with st.container(key='atlas_disaster_filter_row'):
-            tur_kutusu, y0_kutusu, y1_kutusu, buyukluk_kutusu, mesafe_kutusu = st.columns(
-                [1.12, 0.95, 0.95, 1.12, 1.48],gap='small',wrap=False)
-            with tur_kutusu:
-                disaster=st.selectbox('Afet türü',afetler,key='v36_disaster',
-                                      help='Haritada gösterilecek afet türünü seç.',filter_mode=None)
-            if disaster=='Deprem':
-                y0,y1,m,distance=deprem_filtreleri((y0_kutusu,y1_kutusu,buyukluk_kutusu,mesafe_kutusu))
+# Streamlit önceden gösterilmiş sayfa öğelerini yeni rerun bitene kadar
+# tutabilir. Her modülü aynı st.empty() yuvasındaki yeni BlockNode'a yazmak,
+# eski filtrelerin yeni sayfanın üstünde görünmesini önlemeye yönelik yapısal düzeltmedir.
+with _atlas_page_mount.container():
+    if module=='Genel Bakış':
+        yardim_ipucu('Genel Bakış')
+        try:
+            with st.spinner('Türkiye atlası hazırlanıyor...'):
+                raw, overview_status=veri_yukle()
+                if raw is None:
+                    st.stop()
+                geo=il_sinirlari()
+                districts,provinces=prepare_provinces(raw,geo)
+            # Genel Bakış filtreleri tek satırda, soldan sağa aynı hizada kalır.
+            # Dar ekranlarda yatay kaydırılır; diğer ekranların sütunları etkilenmez.
+            with st.container(key='home_filter_row'):
+                topic_column,filter_column,city_column,district_column=st.columns([1.08,1.08,0.93,1.11],gap='small',wrap=False)
+                with topic_column:
+                    topic=st.selectbox('Keşif alanı',OVERVIEW_TOPICS,key='home_v40_topic',filter_mode=None)
+                labels=available_layers(provinces,topic)
+                if labels:
+                    with filter_column:
+                        layer=st.selectbox('Harita göstergesi',labels,key='home_v40_layer_'+topic,
+                                           help='Haritada renklendirilecek veriyi seç.',filter_mode=None)
+                    with city_column:
+                        city=il_secimi(sorted(provinces['İl'].tolist()),'home_v40',label='Şehir ara / seç')
+                    with district_column:
+                        ilce_arama(districts,'home_v40',label='İlçe ile il bul')
+            if not labels:
+                st.caption('Bu keşif alanına ait harita verisi bulunamadı.')
             else:
-                # Aynı satırın kalan kutuları diğer afet türlerinde veri yılı
-                # ve varsa gösterge için kullanılır.
-                y0=y1=m=distance=None
-                diger_filtre_sutunlari=(y0_kutusu,y1_kutusu,buyukluk_kutusu,mesafe_kutusu)
-    if disaster=='Deprem':
+                layer_data,layer_col,layer_text=layer_frame(provinces,topic,layer)
+                map_column, info_column=st.columns([2.2,1],gap='medium')
+                with map_column:
+                    ortak_harita(geo,layer_data,layer_col,layer_text,'home_v40')
+                city=st.session_state.get('secilen_il',city)
+                details=city_summary(districts,provinces,city,topic,layer,
+                                     safety_snapshot=layer_data if topic=='Doğal afetler' else None)
+                population_text=f'{details["nufus"]:,}'.replace(',','.')
+                words=str(details['text']).split('. ')
+                short='.'.join([]) if not words else '. '.join(words[:2]).rstrip('.')+'.'
+                with info_column:
+                    with st.container(border=True):
+                        st.markdown(f'### 📍 {escape(city)}')
+                        st.markdown(f'<div class="quick-facts"><span>{population_text} nüfus</span><span>{details["ilce"]} ilçe</span></div>',unsafe_allow_html=True)
+                        fact_col, learn_col = st.columns([1.1, 1.25], gap='small', vertical_alignment='center')
+                        with fact_col:
+                            st.markdown(f'<div class="quick-facts"><span>{escape(str(details["key_label"]))}: {escape(str(details["key_value"]))}</span></div>',unsafe_allow_html=True)
+                        with learn_col:
+                            extra_text = genel_bakis_detay_kontrolu(
+                                il_baglam(districts,provinces,city,topic,layer,details),
+                                key='home_city',
+                            )
+                        # Ayrıntı, kısa açıklamanın yerini alır; yanına veya altına
+                        # ikinci kez yazılmaz. Kapatınca Python açıklaması geri gelir.
+                        st.write(extra_text if extra_text else short)
+                        st.markdown('**Bu ili analiz et**')
+                        for idx,target in enumerate(('Afet Analizi','Yaşam Kalitesi','Ticari Potansiyel')):
+                            if st.button(target+' →',key='home_city_nav_'+str(idx),use_container_width=True, type='primary'):
+                                git_modul(target)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception('Genel Bakış haritası oluşturulamadı')
+            st.caption('Harita verileri yüklenemedi. Sayfayı yeniden açmayı dene.')
+
+    elif module=='Yaşam Kalitesi':
+        yardim_ipucu('Yaşam Kalitesi')
+        yasam_ticaret_sayfasi('yasam')
+
+    elif module=='Ticari Potansiyel':
+        yardim_ipucu('Ticari Potansiyel')
+        yasam_ticaret_sayfasi('ticaret')
+
+    elif module=='Afet Analizi':
+        afetler=['Deprem','Orman yangını','Sel / taşkın','Heyelan','Çığ','Fırtına','Kuraklık']
+        aktif_afet=st.session_state.get('v36_disaster','Deprem')
+        if aktif_afet not in afetler:
+            aktif_afet='Deprem'
+        yardim_ipucu('Afet Analizi')
+        # Başlık/sıfırlama ve tür+yıl+büyüklük+mesafe kutuları aynı filtre alanında.
+        with st.container(key='atlas_disaster_filters'):
+            with st.container(key='atlas_disaster_filter_toolbar'):
+                filtre_title, reset_area = st.columns([5,1.0],gap='small',vertical_alignment='center',wrap=False)
+                with filtre_title:
+                    st.markdown('<div class="filter-strip-title">◉ HARİTA FİLTRELERİ</div>',
+                                unsafe_allow_html=True)
+                with reset_area:
+                    if aktif_afet=='Deprem' and st.button('↺ Sıfırla',key='v45_reset_deprem',
+                                   help='2025 yılı ve M ≥ 4.5 başlangıç filtrelerine dön.',
+                                   use_container_width=True):
+                        for widget_key in ('v45_year_start','v45_year_end','v45_min_m','v45_distance'):
+                            st.session_state.pop(widget_key,None)
+                        st.session_state.update(_atlas_y0=2025,_atlas_y1=2025,_atlas_m=4.5,_atlas_mesafe=0)
+                        st.rerun()
+            with st.container(key='atlas_disaster_filter_row'):
+                tur_kutusu, y0_kutusu, y1_kutusu, buyukluk_kutusu, mesafe_kutusu = st.columns(
+                    [1.12, 0.95, 0.95, 1.12, 1.48],gap='small',wrap=False)
+                with tur_kutusu:
+                    disaster=st.selectbox('Afet türü',afetler,key='v36_disaster',
+                                          help='Haritada gösterilecek afet türünü seç.',filter_mode=None)
+                if disaster=='Deprem':
+                    y0,y1,m,distance=deprem_filtreleri((y0_kutusu,y1_kutusu,buyukluk_kutusu,mesafe_kutusu))
+                else:
+                    # Aynı satırın kalan kutuları diğer afet türlerinde veri yılı
+                    # ve varsa gösterge için kullanılır.
+                    y0=y1=m=distance=None
+                    diger_filtre_sutunlari=(y0_kutusu,y1_kutusu,buyukluk_kutusu,mesafe_kutusu)
+        if disaster=='Deprem':
+            try:
+                with st.spinner('USGS deprem analizi yapılıyor...'):
+                    geo,depremler,illers,eslesenler=deprem_bul(y0,y1,m,distance)
+                dis_dashboard(geo,depremler,illers,eslesenler)
+            except Exception as exc:
+                st.error('Deprem verisi yüklenemedi.')
+                st.code(str(exc))
+        else:
+            diger_afet_sayfasi(disaster,filtre_sutunlari=diger_filtre_sutunlari)
+
+    elif module=='Siz Sorun':
+        y0,y1,m,distance=deprem_kapsami()
+        yardim_ipucu('Siz Sorun')
         try:
-            with st.spinner('USGS deprem analizi yapılıyor...'):
-                geo,depremler,illers,eslesenler=deprem_bul(y0,y1,m,distance)
-            dis_dashboard(geo,depremler,illers,eslesenler)
-        except Exception as exc:
-            st.error('Deprem verisi yüklenemedi.')
-            st.code(str(exc))
-    else:
-        diger_afet_sayfasi(disaster,filtre_sutunlari=diger_filtre_sutunlari)
-
-elif module=='Siz Sorun':
-    y0,y1,m,distance=deprem_kapsami()
-    yardim_ipucu('Siz Sorun')
-    try:
-        geo,depremler,illers,eslesenler=deprem_bul(y0,y1,m,distance)
-    except Exception:
-        # Diğer modüllerin ajanı, USGS geçici olarak erişilemezse de çalışır.
-        geo,depremler,illers,eslesenler=None,None,None,None
-    df,status=veri_yukle()
-    if api_anahtari():
-        os.environ['GOOGLE_API_KEY']=api_anahtari()
-    try:
-        value=st.secrets.get('AFET_ATLAS_MODEL')
-        if value:os.environ['AFET_ATLAS_MODEL']=str(value)
-    except Exception:pass
-    os.environ.setdefault('GOOGLE_GENAI_USE_VERTEXAI','FALSE')
-    deprem_kapsam=(f' · Deprem: {y0}–{y1}, M ≥ {m}, {distance} km' if depremler is not None
-                   else ' · Deprem: bağlantı yok')
-    st.caption('Seçili il: **'+st.session_state.get('secilen_il','Ankara')+'**' + deprem_kapsam +
-               (' · Yaşam/ticaret: 973 ilçe' if df is not None else ''))
-    if not api_anahtari():
-        st.warning('ADK için Google API anahtarı Streamlit Secrets bölümünde tanımlanmalı.')
-    example=st.selectbox('Örnek soru',["Kendi sorum",'Ankara ile İstanbul’un deprem puanlarını karşılaştır.',
-        '2025 yılında Balıkesir’de kaç deprem gerçekleşmiş?',
-        'Türkiye genelinde hizmet sektörü için en yüksek 5 ilçeyi bul.',
-        'Ankara’da yeme-içme sektöründe neden bu ilçe birinci?',
-        'İzmir ilçelerinde daha sakin yaşam tercihine göre ilk 5 ilçe hangisi?',
-        '2025 deprem kayıtlarında en büyük 10 olayı sırala.',
-        'Türkiye genelindeki depremlerin aylık dağılımını göster.',
-        'Balıkesir toplam deprem puanını hangi büyüklük gruplarından aldı?',
-        '81 ilin deprem olay sayısına göre ilk 10 sıralamasını çıkar.',
-        'Ankara ve İzmir nüfuslarını karşılaştır.',
-        'Türkiye genelinde en kalabalık 10 ilçeyi sırala.',
-        'Dört ticaret sektöründe birinci gelen ilçeler hangileri?',
-        'Şu an hangi afetler ve ticari veriler sayısal olarak hazır?',
-        '2025 orman yangını sayısına göre en yüksek 10 il hangisi?',
-        '2024 yılında kaç sel ve fırtına afeti raporlanmış?',
-        '2024 yılında Van ilindeki çığ kayıtları ne gösteriyor?',
-        '2024 yağışları hangi coğrafi bölgelerde normale göre azdı?'],
-        key='adk_example_question',filter_mode=None)
-    query=st.text_area('Sorunuz',value='' if example=='Kendi sorum' else example,height=100,key='v34_question_'+example)
-    if st.button('✦ Soruyu gönder',type='primary',disabled=not api_anahtari(),use_container_width=True):
+            geo,depremler,illers,eslesenler=deprem_bul(y0,y1,m,distance)
+        except Exception:
+            # Diğer modüllerin ajanı, USGS geçici olarak erişilemezse de çalışır.
+            geo,depremler,illers,eslesenler=None,None,None,None
+        df,status=veri_yukle()
+        if api_anahtari():
+            os.environ['GOOGLE_API_KEY']=api_anahtari()
         try:
-            with st.spinner('Google ADK veri araçlarını çalıştırıyor...'):
-                contextual=query+f'\n(Sitede seçili il: {st.session_state.get("secilen_il","Ankara")}. İl belirtilmemişse bu ili kullan.)'
-                res=ajana_sor_ayrintili(contextual,illers,depremler,eslesenler,y0,y1,m,distance,df)
-                st.session_state['last_adk_v34']={**res,'kapsam':(y0,y1,m,distance),'il':st.session_state.get('secilen_il')}
-        except Exception as exc:
-            st.error('Google ADK isteği başarısız.');
-            with st.expander('Teknik ayrıntı'):st.code(str(exc))
-    if st.session_state.get('last_adk_v34') and (
-            st.session_state['last_adk_v34'].get('kapsam')==(y0,y1,m,distance) and
-            st.session_state['last_adk_v34'].get('il')==st.session_state.get('secilen_il')):
-        res=st.session_state['last_adk_v34']
-        st.markdown('### Ajan yanıtı')
-        st.write(res.get('cevap'))
-        with st.expander('ADK araç çağrıları',expanded=True):
-            if not res.get('arac_cagrilari'):st.warning('Veri aracı çağrısı yok; sayısal iddiaları kontrol et.')
-            for item in res.get('arac_cagrilari',[]):st.write(item['arac']);st.json(item.get('parametreler',{}))
+            value=st.secrets.get('AFET_ATLAS_MODEL')
+            if value:os.environ['AFET_ATLAS_MODEL']=str(value)
+        except Exception:pass
+        os.environ.setdefault('GOOGLE_GENAI_USE_VERTEXAI','FALSE')
+        deprem_kapsam=(f' · Deprem: {y0}–{y1}, M ≥ {m}, {distance} km' if depremler is not None
+                       else ' · Deprem: bağlantı yok')
+        st.caption('Seçili il: **'+st.session_state.get('secilen_il','Ankara')+'**' + deprem_kapsam +
+                   (' · Yaşam/ticaret: 973 ilçe' if df is not None else ''))
+        if not api_anahtari():
+            st.warning('ADK için Google API anahtarı Streamlit Secrets bölümünde tanımlanmalı.')
+        example=st.selectbox('Örnek soru',["Kendi sorum",'Ankara ile İstanbul’un deprem puanlarını karşılaştır.',
+            '2025 yılında Balıkesir’de kaç deprem gerçekleşmiş?',
+            'Türkiye genelinde hizmet sektörü için en yüksek 5 ilçeyi bul.',
+            'Ankara’da yeme-içme sektöründe neden bu ilçe birinci?',
+            'İzmir ilçelerinde daha sakin yaşam tercihine göre ilk 5 ilçe hangisi?',
+            '2025 deprem kayıtlarında en büyük 10 olayı sırala.',
+            'Türkiye genelindeki depremlerin aylık dağılımını göster.',
+            'Balıkesir toplam deprem puanını hangi büyüklük gruplarından aldı?',
+            '81 ilin deprem olay sayısına göre ilk 10 sıralamasını çıkar.',
+            'Ankara ve İzmir nüfuslarını karşılaştır.',
+            'Türkiye genelinde en kalabalık 10 ilçeyi sırala.',
+            'Dört ticaret sektöründe birinci gelen ilçeler hangileri?',
+            'Şu an hangi afetler ve ticari veriler sayısal olarak hazır?',
+            '2025 orman yangını sayısına göre en yüksek 10 il hangisi?',
+            '2024 yılında kaç sel ve fırtına afeti raporlanmış?',
+            '2024 yılında Van ilindeki çığ kayıtları ne gösteriyor?',
+            '2024 yağışları hangi coğrafi bölgelerde normale göre azdı?'],
+            key='adk_example_question',filter_mode=None)
+        query=st.text_area('Sorunuz',value='' if example=='Kendi sorum' else example,height=100,key='v34_question_'+example)
+        if st.button('✦ Soruyu gönder',type='primary',disabled=not api_anahtari(),use_container_width=True):
+            try:
+                with st.spinner('Google ADK veri araçlarını çalıştırıyor...'):
+                    contextual=query+f'\n(Sitede seçili il: {st.session_state.get("secilen_il","Ankara")}. İl belirtilmemişse bu ili kullan.)'
+                    res=ajana_sor_ayrintili(contextual,illers,depremler,eslesenler,y0,y1,m,distance,df)
+                    st.session_state['last_adk_v34']={**res,'kapsam':(y0,y1,m,distance),'il':st.session_state.get('secilen_il')}
+            except Exception as exc:
+                st.error('Google ADK isteği başarısız.');
+                with st.expander('Teknik ayrıntı'):st.code(str(exc))
+        if st.session_state.get('last_adk_v34') and (
+                st.session_state['last_adk_v34'].get('kapsam')==(y0,y1,m,distance) and
+                st.session_state['last_adk_v34'].get('il')==st.session_state.get('secilen_il')):
+            res=st.session_state['last_adk_v34']
+            st.markdown('### Ajan yanıtı')
+            st.write(res.get('cevap'))
+            with st.expander('ADK araç çağrıları',expanded=True):
+                if not res.get('arac_cagrilari'):st.warning('Veri aracı çağrısı yok; sayısal iddiaları kontrol et.')
+                for item in res.get('arac_cagrilari',[]):st.write(item['arac']);st.json(item.get('parametreler',{}))
 
-elif module=='Yönetici Girişi':
-    from atlas_yonetim_ui import admin_page
-    admin_page(_atlas_data_settings)
+    elif module=='Yönetici Girişi':
+        from atlas_yonetim_ui import admin_page
+        admin_page(_atlas_data_settings)
 
-elif module=='Hakkımızda':
-    st.markdown("""
-    <style>
-    .atlas-about {color:#dbe8f4;}
-    .atlas-about .about-intro {
-        background:linear-gradient(115deg,#15243a 0%,#102133 70%,#182638 100%);
-        border:1px solid #34475b;border-radius:22px;padding:24px 28px 23px;
-        margin:2px 0 17px;
-    }
-    .atlas-about .about-eyebrow {color:#ff8192;font-size:11px;letter-spacing:.17em;
-        font-weight:800;text-transform:uppercase;margin:0 0 9px;}
-    .atlas-about .about-title {font-size:clamp(23px,3vw,34px);font-weight:800;
-        line-height:1.16;letter-spacing:-.045em;color:#f5f9ff;margin:0 0 10px;}
-    .atlas-about .about-intro p {color:#bacbda;line-height:1.65;max-width:920px;
-        font-size:14px;margin:0;}
-    .atlas-about .about-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
-        gap:12px;margin:0 0 20px;}
-    .atlas-about .about-stat {background:linear-gradient(145deg,#271a2b,#171e31 80%);
-        border:1px solid #853d53;border-radius:17px;padding:17px 19px;
-        box-shadow:inset 3px 0 0 #f04e66;min-height:109px;}
-    .atlas-about .stat-number {display:block;color:#ff647a;font:800 clamp(29px,4vw,43px)/1.05 'Space Grotesk',sans-serif;
-        letter-spacing:-.05em;margin-bottom:8px;}
-    .atlas-about .stat-label {font-size:13px;font-weight:750;color:#f6e2e8;}
-    .atlas-about .about-section-title {color:#eef6ff;font-size:17px;
-        font-weight:800;margin:7px 0 13px;letter-spacing:-.025em;}
-    .atlas-about .about-modules {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px;}
-    .atlas-about .about-module {background:#101e30;border:1px solid #304258;
-        border-radius:16px;padding:17px 18px;min-height:154px;}
-    .atlas-about .about-module .index {font-size:11px;font-weight:800;
-        color:#ff8292;letter-spacing:.13em;margin-bottom:11px;}
-    .atlas-about .about-module h4 {font-size:16px;font-weight:800;color:#f0f7ff;margin:0 0 9px;}
-    .atlas-about .about-module p {font-size:13px;line-height:1.58;color:#b7cad9;margin:0;}
-    .atlas-about .about-footer {display:grid;grid-template-columns:1fr 1fr;
-        gap:12px;margin:4px 0 12px;}
-    .atlas-about .about-small {background:#101e30;border:1px solid #304258;
-        border-radius:15px;padding:17px 19px;}
-    .atlas-about .about-small strong {display:block;color:#f0f7ff;font-size:14px;margin-bottom:7px;}
-    .atlas-about .about-small p {color:#b7cad9;font-size:13px;line-height:1.6;margin:0;}
-    .atlas-about .about-warning {background:#261b2b;border-color:#95465b;}
-    .atlas-about .about-warning strong {color:#ff9aab;}
-    @media(max-width:850px){
-        .atlas-about .about-stats{grid-template-columns:repeat(2,minmax(0,1fr));}
-        .atlas-about .about-modules{grid-template-columns:1fr;}
-        .atlas-about .about-footer{grid-template-columns:1fr;}
-    }
-    @media(max-width:500px){
-        .atlas-about .about-intro{padding:20px 18px;}
-        .atlas-about .about-stat{padding:14px;min-height:94px;}
-    }
-    </style>
-    <div class="atlas-about">
-      <div class="about-intro">
-        <div class="about-eyebrow">Afet Atlas · Proje hakkında</div>
-        <div class="about-title">Türkiye'yi verilerle keşfet.</div>
-        <p>Afet Atlas; doğal afet göstergelerini, yaşam koşullarını ve ticari potansiyeli
-        Türkiye haritası üzerinde bir araya getiren karşılaştırmalı analiz platformudur.
-        İllerden ilçelere uzanan verileri inceleyebilir, farklı bölgeleri karşılaştırabilir
-        ve yapay zekâ destekli açıklamalardan yararlanabilirsin.</p>
-      </div>
-      <div class="about-stats">
-        <div class="about-stat"><span class="stat-number">81</span><span class="stat-label">İl</span></div>
-        <div class="about-stat"><span class="stat-number">973</span><span class="stat-label">İlçe</span></div>
-        <div class="about-stat"><span class="stat-number">7</span><span class="stat-label">Afet türü</span></div>
-        <div class="about-stat"><span class="stat-number">4</span><span class="stat-label">Ticari sektör</span></div>
-      </div>
-      <div class="about-section-title">Platformda neler var?</div>
-      <div class="about-modules">
-        <div class="about-module"><div class="index">01 / AFET</div>
-          <h4>Afet Analizi</h4>
-          <p>81 il için tarihsel deprem hareketliliği ve kaynaklı doğal afet göstergelerini
-          harita üzerinde incele.</p></div>
-        <div class="about-module"><div class="index">02 / YAŞAM</div>
-          <h4>Yaşam Kalitesi</h4>
-          <p>İlçe nüfusu, sosyoekonomik göstergeler ve yaşam tercihleri üzerinden
-          yerleşim bölgelerini karşılaştır.</p></div>
-        <div class="about-module"><div class="index">03 / TİCARET</div>
-          <h4>Ticari Potansiyel</h4>
-          <p>Dört sektörde ilçe bazlı fırsat puanlarını ve mevcut veri kapsamındaki
-          ticari göstergeleri keşfet.</p></div>
-      </div>
-      <div class="about-footer">
-        <div class="about-small"><strong>Yapay zekâ destekli keşif</strong>
-          <p>Siz Sorun bölümünden doğal dilde sorular sorabilir ve mevcut verilere
-          dayalı açıklamaları inceleyebilirsin.</p></div>
-        <div class="about-small about-warning"><strong>Verileri nasıl yorumlamalı?</strong>
-          <p>Afet skorları bilimsel güvenlik olasılığı, ticari puanlar ise yatırım
-          garantisi veya gerçek müşteri talebi tahmini değildir. Kaynaklar ve model
-          sınırlılıkları Veri ve Yöntem bölümünde açıklanır.</p></div>
-      </div>
-    </div>
-    """, unsafe_allow_html=True)
-    st.link_button('↗ GitHub kaynak kodunu görüntüle','https://github.com/utkuerekinci/afet-atlas')
+    elif module=='Hakkımızda':
+        st.markdown("""
+        <style>
+        .atlas-about {color:#dbe8f4;}
+        .atlas-about .about-intro {
+            background:linear-gradient(115deg,#15243a 0%,#102133 70%,#182638 100%);
+            border:1px solid #34475b;border-radius:22px;padding:24px 28px 23px;
+            margin:2px 0 17px;
+        }
+        .atlas-about .about-eyebrow {color:#ff8192;font-size:11px;letter-spacing:.17em;
+            font-weight:800;text-transform:uppercase;margin:0 0 9px;}
+        .atlas-about .about-title {font-size:clamp(23px,3vw,34px);font-weight:800;
+            line-height:1.16;letter-spacing:-.045em;color:#f5f9ff;margin:0 0 10px;}
+        .atlas-about .about-intro p {color:#bacbda;line-height:1.65;max-width:920px;
+            font-size:14px;margin:0;}
+        .atlas-about .about-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+            gap:12px;margin:0 0 20px;}
+        .atlas-about .about-stat {background:linear-gradient(145deg,#271a2b,#171e31 80%);
+            border:1px solid #853d53;border-radius:17px;padding:17px 19px;
+            box-shadow:inset 3px 0 0 #f04e66;min-height:109px;}
+        .atlas-about .stat-number {display:block;color:#ff647a;font:800 clamp(29px,4vw,43px)/1.05 'Space Grotesk',sans-serif;
+            letter-spacing:-.05em;margin-bottom:8px;}
+        .atlas-about .stat-label {font-size:13px;font-weight:750;color:#f6e2e8;}
+        .atlas-about .about-section-title {color:#eef6ff;font-size:17px;
+            font-weight:800;margin:7px 0 13px;letter-spacing:-.025em;}
+        .atlas-about .about-modules {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px;}
+        .atlas-about .about-module {background:#101e30;border:1px solid #304258;
+            border-radius:16px;padding:17px 18px;min-height:154px;}
+        .atlas-about .about-module .index {font-size:11px;font-weight:800;
+            color:#ff8292;letter-spacing:.13em;margin-bottom:11px;}
+        .atlas-about .about-module h4 {font-size:16px;font-weight:800;color:#f0f7ff;margin:0 0 9px;}
+        .atlas-about .about-module p {font-size:13px;line-height:1.58;color:#b7cad9;margin:0;}
+        .atlas-about .about-footer {display:grid;grid-template-columns:1fr 1fr;
+            gap:12px;margin:4px 0 12px;}
+        .atlas-about .about-small {background:#101e30;border:1px solid #304258;
+            border-radius:15px;padding:17px 19px;}
+        .atlas-about .about-small strong {display:block;color:#f0f7ff;font-size:14px;margin-bottom:7px;}
+        .atlas-about .about-small p {color:#b7cad9;font-size:13px;line-height:1.6;margin:0;}
+        .atlas-about .about-warning {background:#261b2b;border-color:#95465b;}
+        .atlas-about .about-warning strong {color:#ff9aab;}
+        @media(max-width:850px){
+            .atlas-about .about-stats{grid-template-columns:repeat(2,minmax(0,1fr));}
+            .atlas-about .about-modules{grid-template-columns:1fr;}
+            .atlas-about .about-footer{grid-template-columns:1fr;}
+        }
+        @media(max-width:500px){
+            .atlas-about .about-intro{padding:20px 18px;}
+            .atlas-about .about-stat{padding:14px;min-height:94px;}
+        }
+        </style>
+        <div class="atlas-about">
+          <div class="about-intro">
+            <div class="about-eyebrow">Afet Atlas · Proje hakkında</div>
+            <div class="about-title">Türkiye'yi verilerle keşfet.</div>
+            <p>Afet Atlas; doğal afet göstergelerini, yaşam koşullarını ve ticari potansiyeli
+            Türkiye haritası üzerinde bir araya getiren karşılaştırmalı analiz platformudur.
+            İllerden ilçelere uzanan verileri inceleyebilir, farklı bölgeleri karşılaştırabilir
+            ve yapay zekâ destekli açıklamalardan yararlanabilirsin.</p>
+          </div>
+          <div class="about-stats">
+            <div class="about-stat"><span class="stat-number">81</span><span class="stat-label">İl</span></div>
+            <div class="about-stat"><span class="stat-number">973</span><span class="stat-label">İlçe</span></div>
+            <div class="about-stat"><span class="stat-number">7</span><span class="stat-label">Afet türü</span></div>
+            <div class="about-stat"><span class="stat-number">4</span><span class="stat-label">Ticari sektör</span></div>
+          </div>
+          <div class="about-section-title">Platformda neler var?</div>
+          <div class="about-modules">
+            <div class="about-module"><div class="index">01 / AFET</div>
+              <h4>Afet Analizi</h4>
+              <p>81 il için tarihsel deprem hareketliliği ve kaynaklı doğal afet göstergelerini
+              harita üzerinde incele.</p></div>
+            <div class="about-module"><div class="index">02 / YAŞAM</div>
+              <h4>Yaşam Kalitesi</h4>
+              <p>İlçe nüfusu, sosyoekonomik göstergeler ve yaşam tercihleri üzerinden
+              yerleşim bölgelerini karşılaştır.</p></div>
+            <div class="about-module"><div class="index">03 / TİCARET</div>
+              <h4>Ticari Potansiyel</h4>
+              <p>Dört sektörde ilçe bazlı fırsat puanlarını ve mevcut veri kapsamındaki
+              ticari göstergeleri keşfet.</p></div>
+          </div>
+          <div class="about-footer">
+            <div class="about-small"><strong>Yapay zekâ destekli keşif</strong>
+              <p>Siz Sorun bölümünden doğal dilde sorular sorabilir ve mevcut verilere
+              dayalı açıklamaları inceleyebilirsin.</p></div>
+            <div class="about-small about-warning"><strong>Verileri nasıl yorumlamalı?</strong>
+              <p>Afet skorları bilimsel güvenlik olasılığı, ticari puanlar ise yatırım
+              garantisi veya gerçek müşteri talebi tahmini değildir. Kaynaklar ve model
+              sınırlılıkları Veri ve Yöntem bölümünde açıklanır.</p></div>
+          </div>
+        </div>
+        """, unsafe_allow_html=True)
+        st.link_button('↗ GitHub kaynak kodunu görüntüle','https://github.com/utkuerekinci/afet-atlas')
 
-elif module=='Yardım':
-    st.markdown('#### Başlamak için')
-    st.write('Masaüstünde üst menüyü; mobilde sol üstteki menü simgesini kullanarak bölümleri açabilirsin.')
-    steps=[
-        ('1 · Haritayı keşfet','Genel Bakış sayfasında Yaşam, Ticaret veya Afet seç. Yaşam göstergelerini değiştirebilir, Ticaret haritasında dört sektörün ortalama puanını ve Afet bölümünde illerin güvenlik skorlarını karşılaştırabilirsin. Bir ilin renkli alanına tıkla; harita sürüklenmez.'),
-        ('2 · İl ayrıntılarına geç','Kısa il özetinin altındaki Ayrıntıya Git düğmesine bas. Aynı il ilgili analiz sayfasında korunur.'),
-        ('3 · Afetleri incele','Menüden Analizler → Afet Analizi bölümünü seç. Açılan sayfada Afet türünü belirle. Deprem için yıl, büyüklük ve yakınlık filtrelerini haritanın üstünden ayarla. Seçtiğin ilin deprem kayıtları haritanın hemen altında görünür.'),
-        ('4 · Yaşam koşullarını karşılaştır','Yaşam Kalitesi bölümünde şehir ve yaşam tercihini seç. Birincilik açıklaması tercihin yanında gösterilir. Aşağı kaydırıp Türkiye veya il içi sıralamalardaki İki ilçeyi karşılaştır alanında önce il, ardından ilçe seç.'),
-        ('5 · Ticari potansiyeli keşfet','Ticari Potansiyel bölümünde sektörünü seç. Harita göstergelerinden fırsat puanı, nüfus, SEGE veya OSM kayıtlarını incele. Aşağı kaydırarak İki ilçeyi karşılaştır bölümünde önce il, sonra ilçe seç; işletme sayılarını açılır bölümden incele.'),
-        ('6 · Sonuçları yorumla','Yaşam ve ticarette seçili ilin birincilik açıklaması tercih veya sektör seçiminin yanında görünür. Aşağı kaydırarak İki ilçeyi karşılaştır bölümüne geç. Daha fazla bilgi için Gemini düğmesine bas.'),
-        ('7 · Asistana soru sor','Siz Sorun bölümünde örnek sorulardan birini seç veya kendi sorunu yaz. Soruyu Gönder düğmesini kullan.'),
-    ]
-    for title,text in steps:
-        with st.expander(title,expanded=title.startswith('1')):
-            st.write(text)
-    st.markdown('#### Sık sorulan sorular')
-    with st.expander('Harita neden sürüklenmiyor?'):
-        st.write('Harita seçimi kolaylaştırmak için sabit tutulur. Bir ilin herhangi bir renkli alanına tıklayabilir veya şehir seçim kutusunu kullanabilirsin.')
-    with st.expander('İlçe sıralamaları nerede?'):
-        st.write('Yaşam Kalitesi ve Ticari Potansiyel sayfalarında aşağı kaydır; Türkiye geneli ve Seçilen ildeki enler sekmelerini incele. İki ilçeyi karşılaştır bölümünde önce il, sonra ilçe seç.')
-    with st.expander('Gemini yorumu nasıl çalışır?'):
-        st.write('Yalnızca Gemini ile daha fazla bilgi düğmesine basınca çalışır. İstersen mevcut Python açıklamalarını da okuyabilirsin.')
-    with st.expander('Yönetici paneli herkese açık mı?'):
-        st.write('Yönetici giriş sayfasına herkes ulaşabilir, ancak veri ekleme, güncelleme, yayından kaldırma ve geri alma işlemleri yalnızca yetkili yönetici hesabının kullanıcı adı ve şifresiyle giriş yapıldığında kullanılabilir.')
-    st.markdown('#### Proje ve kaynak kod')
-    st.write('Afet Atlas\'ın geliştirme dosyalarını, proje açıklamalarını ve sürüm geçmişini GitHub üzerinden inceleyebilirsin.')
-    repo_link = github_kod_deposu_baglantisi()
-    if repo_link:
-        st.link_button('↗ GitHub’da kaynak kodu görüntüle', repo_link, use_container_width=True)
+    elif module=='Yardım':
+        st.markdown('#### Başlamak için')
+        st.write('Masaüstünde üst menüyü; mobilde sol üstteki menü simgesini kullanarak bölümleri açabilirsin.')
+        steps=[
+            ('1 · Haritayı keşfet','Genel Bakış sayfasında Yaşam, Ticaret veya Afet seç. Yaşam göstergelerini değiştirebilir, Ticaret haritasında dört sektörün ortalama puanını ve Afet bölümünde illerin güvenlik skorlarını karşılaştırabilirsin. Bir ilin renkli alanına tıkla; harita sürüklenmez.'),
+            ('2 · İl ayrıntılarına geç','Kısa il özetinin altındaki Ayrıntıya Git düğmesine bas. Aynı il ilgili analiz sayfasında korunur.'),
+            ('3 · Afetleri incele','Menüden Analizler → Afet Analizi bölümünü seç. Açılan sayfada Afet türünü belirle. Deprem için yıl, büyüklük ve yakınlık filtrelerini haritanın üstünden ayarla. Seçtiğin ilin deprem kayıtları haritanın hemen altında görünür.'),
+            ('4 · Yaşam koşullarını karşılaştır','Yaşam Kalitesi bölümünde şehir ve yaşam tercihini seç. Birincilik açıklaması tercihin yanında gösterilir. Aşağı kaydırıp Türkiye veya il içi sıralamalardaki İki ilçeyi karşılaştır alanında önce il, ardından ilçe seç.'),
+            ('5 · Ticari potansiyeli keşfet','Ticari Potansiyel bölümünde sektörünü seç. Harita göstergelerinden fırsat puanı, nüfus, SEGE veya OSM kayıtlarını incele. Aşağı kaydırarak İki ilçeyi karşılaştır bölümünde önce il, sonra ilçe seç; işletme sayılarını açılır bölümden incele.'),
+            ('6 · Sonuçları yorumla','Yaşam ve ticarette seçili ilin birincilik açıklaması tercih veya sektör seçiminin yanında görünür. Aşağı kaydırarak İki ilçeyi karşılaştır bölümüne geç. Daha fazla bilgi için Gemini düğmesine bas.'),
+            ('7 · Asistana soru sor','Siz Sorun bölümünde örnek sorulardan birini seç veya kendi sorunu yaz. Soruyu Gönder düğmesini kullan.'),
+        ]
+        for title,text in steps:
+            with st.expander(title,expanded=title.startswith('1')):
+                st.write(text)
+        st.markdown('#### Sık sorulan sorular')
+        with st.expander('Harita neden sürüklenmiyor?'):
+            st.write('Harita seçimi kolaylaştırmak için sabit tutulur. Bir ilin herhangi bir renkli alanına tıklayabilir veya şehir seçim kutusunu kullanabilirsin.')
+        with st.expander('İlçe sıralamaları nerede?'):
+            st.write('Yaşam Kalitesi ve Ticari Potansiyel sayfalarında aşağı kaydır; Türkiye geneli ve Seçilen ildeki enler sekmelerini incele. İki ilçeyi karşılaştır bölümünde önce il, sonra ilçe seç.')
+        with st.expander('Gemini yorumu nasıl çalışır?'):
+            st.write('Yalnızca Gemini ile daha fazla bilgi düğmesine basınca çalışır. İstersen mevcut Python açıklamalarını da okuyabilirsin.')
+        with st.expander('Yönetici paneli herkese açık mı?'):
+            st.write('Yönetici giriş sayfasına herkes ulaşabilir, ancak veri ekleme, güncelleme, yayından kaldırma ve geri alma işlemleri yalnızca yetkili yönetici hesabının kullanıcı adı ve şifresiyle giriş yapıldığında kullanılabilir.')
+        st.markdown('#### Proje ve kaynak kod')
+        st.write('Afet Atlas\'ın geliştirme dosyalarını, proje açıklamalarını ve sürüm geçmişini GitHub üzerinden inceleyebilirsin.')
+        repo_link = github_kod_deposu_baglantisi()
+        if repo_link:
+            st.link_button('↗ GitHub’da kaynak kodu görüntüle', repo_link, use_container_width=True)
+        else:
+            st.caption('Kaynak kod bağlantısı, proje GitHub adresi tanımlandığında burada görünecek.')
+        if st.button('Haritaya dön',type='primary',key='v43_back_home'):
+            git_modul('Genel Bakış')
+
     else:
-        st.caption('Kaynak kod bağlantısı, proje GitHub adresi tanımlandığında burada görünecek.')
-    if st.button('Haritaya dön',type='primary',key='v43_back_home'):
-        git_modul('Genel Bakış')
+        yardim_ipucu('Veri ve Yöntem')
+        st.markdown("""### Veri kaynakları
+    - [OGM 2024 il yangın istatistikleri](https://istatistik.tarimorman.gov.tr/Sayfa/Detay/2053) ve [2025 il yangın istatistikleri](https://istatistik.tarimorman.gov.tr/Sayfa/Detay/2364): gösterilen il tabloları ikincil aktarım; resmî Excel satır kontrolü bekliyor.
+    - [MGM 2024 meteorolojik afetler raporu](https://www.mgm.gov.tr/FILES/genel/raporlar/2024%20MetAfet%20Degerlendirme%20Raporu_V1.pdf): 434 sel, 257 fırtına, 42 heyelan, 17 çığ ulusal toplamı ve illerin metindeki varlığı.
+    - [MGM 2024 iklim raporu](https://mgm.gov.tr/FILES/iklim/yillikiklim/2024-iklim-raporu.pdf): bölgelere göre yağış sapması; il düzeyi SPI değildir.
+    - [USGS Earthquake Catalog](https://earthquake.usgs.gov/earthquakes/search/) — olay koordinatları ve büyüklükleri.
+    - [geoBoundaries TUR ADM1](https://www.geoboundaries.org/api/current/gbOpen/TUR/ADM1/) — 81 il sınırı.
+    - [2025 ilçe nüfus CSV](https://github.com/topografya/veri) — TÜİK ADNKS 2025 temelli üçüncü taraf aktarım.
+    - [İlçe SEGE-2022](https://www.sanayi.gov.tr/assets/pdf/birimler/2022-ilce-sege.pdf) — 973 ilçe gelişmişlik profili.
+    - [© OpenStreetMap katkıcıları / Geofabrik Türkiye](https://download.geofabrik.de/europe/turkey.html) — işletme ve ulaşım noktaları; © OpenStreetMap katkıcıları, ODbL 1.0.
+    - [İlçe sınırları: kullanıcı tarafından sağlanan alternatif GeoJSON](https://rodostoteknoloji.com/online-tools/turkey-boundaries.html) — 973 ilçe sınırı.
+    - [Tapusor işyeri kiraları](https://www.ai.tapusor.com/public/api/) — işyeri kira verisi kaynağı.
 
-else:
-    yardim_ipucu('Veri ve Yöntem')
-    st.markdown("""### Veri kaynakları
-- [OGM 2024 il yangın istatistikleri](https://istatistik.tarimorman.gov.tr/Sayfa/Detay/2053) ve [2025 il yangın istatistikleri](https://istatistik.tarimorman.gov.tr/Sayfa/Detay/2364): gösterilen il tabloları ikincil aktarım; resmî Excel satır kontrolü bekliyor.
-- [MGM 2024 meteorolojik afetler raporu](https://www.mgm.gov.tr/FILES/genel/raporlar/2024%20MetAfet%20Degerlendirme%20Raporu_V1.pdf): 434 sel, 257 fırtına, 42 heyelan, 17 çığ ulusal toplamı ve illerin metindeki varlığı.
-- [MGM 2024 iklim raporu](https://mgm.gov.tr/FILES/iklim/yillikiklim/2024-iklim-raporu.pdf): bölgelere göre yağış sapması; il düzeyi SPI değildir.
-- [USGS Earthquake Catalog](https://earthquake.usgs.gov/earthquakes/search/) — olay koordinatları ve büyüklükleri.
-- [geoBoundaries TUR ADM1](https://www.geoboundaries.org/api/current/gbOpen/TUR/ADM1/) — 81 il sınırı.
-- [2025 ilçe nüfus CSV](https://github.com/topografya/veri) — TÜİK ADNKS 2025 temelli üçüncü taraf aktarım.
-- [İlçe SEGE-2022](https://www.sanayi.gov.tr/assets/pdf/birimler/2022-ilce-sege.pdf) — 973 ilçe gelişmişlik profili.
-- [© OpenStreetMap katkıcıları / Geofabrik Türkiye](https://download.geofabrik.de/europe/turkey.html) — işletme ve ulaşım noktaları; © OpenStreetMap katkıcıları, ODbL 1.0.
-- [İlçe sınırları: kullanıcı tarafından sağlanan alternatif GeoJSON](https://rodostoteknoloji.com/online-tools/turkey-boundaries.html) — 973 ilçe sınırı.
-- [Tapusor işyeri kiraları](https://www.ai.tapusor.com/public/api/) — işyeri kira verisi kaynağı.
+    ### Puanlama
+    - Deprem: M4.5–4.9 = 1, M5–5.9 = 3, M6–6.9 = 5, M7+ = 7 olay puanı.
+    - Ticaret: Sektöre göre nüfus, yaklaşık nüfus yoğunluğu ve varsa SEGE ağırlıklandırılır. Türkiye ve il bazında ayrı normalize edilir. 973/973 OSM kaydı yüklenirse sektörel işletme kümelenmesi, nüfusa göre rekabet baskısı ve lojistik dışı sektörlerde toplu taşıma kayıtları eklenir. 973 ilçede geçerli ve yeterli örneklemli ticari kira varsa ancak o zaman ortak puana katılır.
+    - Model göstergeleri nüfus, SEGE-2022, sektörel OSM ve erişilebilirlik kayıtlarından oluşturulur.
+    - Yaşam: Tercih edilen yerleşim ritmi %60, İlçe SEGE gelişmişlik profili %30 ve OSM ulaşım göstergesi %10 ağırlıkla birleştirilir; erişilebilir bileşenler üzerinden hesaplama yapılır.
+    - **Afet güvenlik skoru:** 81 il için deprem %30, orman yangını %20, sel %12, heyelan %10, çığ %6, fırtına %10 ve kuraklık %12 ağırlıklarıyla oluşturulur. USGS 2025 deprem kayıtları, 2024–2025 yangın kayıtları ve MGM 2024 afet/yağış raporları kullanılır. Raporlarda adı geçmeyen illerde olay sayısı sıfır varsayılmaz.
+    - **“Neden Bu İlçe Birinci?”** sıralama, ağırlık ve katkılardan otomatik hesaplanır.
+    """)
 
-### Puanlama
-- Deprem: M4.5–4.9 = 1, M5–5.9 = 3, M6–6.9 = 5, M7+ = 7 olay puanı.
-- Ticaret: Sektöre göre nüfus, yaklaşık nüfus yoğunluğu ve varsa SEGE ağırlıklandırılır. Türkiye ve il bazında ayrı normalize edilir. 973/973 OSM kaydı yüklenirse sektörel işletme kümelenmesi, nüfusa göre rekabet baskısı ve lojistik dışı sektörlerde toplu taşıma kayıtları eklenir. 973 ilçede geçerli ve yeterli örneklemli ticari kira varsa ancak o zaman ortak puana katılır.
-- Model göstergeleri nüfus, SEGE-2022, sektörel OSM ve erişilebilirlik kayıtlarından oluşturulur.
-- Yaşam: Tercih edilen yerleşim ritmi %60, İlçe SEGE gelişmişlik profili %30 ve OSM ulaşım göstergesi %10 ağırlıkla birleştirilir; erişilebilir bileşenler üzerinden hesaplama yapılır.
-- **Afet güvenlik skoru:** 81 il için deprem %30, orman yangını %20, sel %12, heyelan %10, çığ %6, fırtına %10 ve kuraklık %12 ağırlıklarıyla oluşturulur. USGS 2025 deprem kayıtları, 2024–2025 yangın kayıtları ve MGM 2024 afet/yağış raporları kullanılır. Raporlarda adı geçmeyen illerde olay sayısı sıfır varsayılmaz.
-- **“Neden Bu İlçe Birinci?”** sıralama, ağırlık ve katkılardan otomatik hesaplanır.
-""")
-
-# Yönetici girişi yalnızca ana sayfanın en altındaki küçük kilitte görünür.
-# Buton gerçek bir Streamlit widget'ıdır: session_state üzerinden yönetici ekranını açar.
-if module == 'Genel Bakış':
-    st.markdown('<div class="atlas-footer-rule"></div>', unsafe_allow_html=True)
-    footer_left, footer_lock, footer_right = st.columns(
-        [3.5, 0.35, 3.2], gap='small', vertical_alignment='center'
-    )
-    with footer_left:
-        st.markdown('<div class="atlas-footer-text">◉ AFET ATLAS · TÜRKİYE BÖLGESEL ANALİZ</div>',
+    # Yönetici girişi yalnızca ana sayfanın en altındaki küçük kilitte görünür.
+    # Buton gerçek bir Streamlit widget'ıdır: session_state üzerinden yönetici ekranını açar.
+    if module == 'Genel Bakış':
+        st.markdown('<div class="atlas-footer-rule"></div>', unsafe_allow_html=True)
+        footer_left, footer_lock, footer_right = st.columns(
+            [3.5, 0.35, 3.2], gap='small', vertical_alignment='center'
+        )
+        with footer_left:
+            st.markdown('<div class="atlas-footer-text">◉ AFET ATLAS · TÜRKİYE BÖLGESEL ANALİZ</div>',
+                        unsafe_allow_html=True)
+        with footer_lock:
+            with st.container(key='atlas_footer_lock'):
+                if st.button('🔒', key='footer_admin', type='tertiary',
+                             help='Yönetici girişi'):
+                    git_modul('Yönetici Girişi')
+        with footer_right:
+            st.markdown('<div class="atlas-footer-text atlas-footer-text-right">BBY261 · Python · Google ADK · Gemini · v4.12</div>',
+                        unsafe_allow_html=True)
+    else:
+        st.markdown('<div class="footer-brand"><span>◉ AFET ATLAS · TÜRKİYE BÖLGESEL ANALİZ</span><span>BBY261 · Python · Google ADK · Gemini · v4.12</span></div>',
                     unsafe_allow_html=True)
-    with footer_lock:
-        with st.container(key='atlas_footer_lock'):
-            if st.button('🔒', key='footer_admin', type='tertiary',
-                         help='Yönetici girişi'):
-                git_modul('Yönetici Girişi')
-    with footer_right:
-        st.markdown('<div class="atlas-footer-text atlas-footer-text-right">BBY261 · Python · Google ADK · Gemini · v4.12</div>',
-                    unsafe_allow_html=True)
-else:
-    st.markdown('<div class="footer-brand"><span>◉ AFET ATLAS · TÜRKİYE BÖLGESEL ANALİZ</span><span>BBY261 · Python · Google ADK · Gemini · v4.12</span></div>',
-                unsafe_allow_html=True)

@@ -43,6 +43,7 @@ from atlas_gemini_yorum import il_baglam, gemini_yorum_butonu, genel_bakis_detay
 from genel_bakis import (OVERVIEW_TOPICS, TOPIC_DESCRIPTIONS, TOPIC_DESTINATIONS,
                          prepare_provinces, available_layers, layer_frame, city_summary)
 from atlas_tema import ortak_kontrol_css
+from atlas_mobil import mobil_css
 from atlas_kaydirma import kaydirma_butonu
 
 
@@ -596,7 +597,8 @@ with st.sidebar:
     # Afet türü ve deprem filtreleri v4.5'teki gibi haritanın yakınında kalır.
 
 # BaseWeb selectbox, acilir yardim ve Gemini butonlari: koyu tema ortak kontrol stili.
-st.markdown(ortak_kontrol_css(),unsafe_allow_html=True)
+# v24: tek stil bileşeni; masaüstünde yeni boş Markdown bloğu oluşmaz.
+st.markdown(ortak_kontrol_css() + mobil_css(),unsafe_allow_html=True)
 kaydirma_butonu()
 
 # Sayfalar st.navigation üzerinden seçilir; eski st.empty modül yuvası kaldırıldı.

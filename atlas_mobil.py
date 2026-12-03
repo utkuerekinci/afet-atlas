@@ -1,18 +1,9 @@
-"""Afet Atlas v24 - yalnızca küçük ekranlar için duyarlı tasarım.
-
-Referans: madran.net'in sade, okunabilir, tek sütunlu mobil içerik yaklaşımı.
-Masaüstü stilleri ve veri/harita hesaplamaları bu modülde değiştirilmez.
-"""
+"""Afet Atlas: 900px ve altındaki ekranlar için mobil CSS."""
 
 MOBILE_CSS = r"""<style>
-/*
-  v24: Mobil deneyim. Tüm kurallar bu iki media sorgusunda tutulur.
-  >= 901px görünümünde CSS kuralı uygulanmaz. v23 masaüstü birebir korunur.
-  Web sitesi referansı: https://madran.net/ (sade başlık, kolay okunan içerik ve gezinti).
-*/
+
 @media screen and (max-width: 900px) {
-  /* Kullanıcı dar ekranda sayfayı yatay kaydırmak zorunda kalmasın;
-     yalnızca filtre şeritleri kendi içinde yatay hareket etsin. */
+  
   [data-testid="stMain"] {
     max-width: 100%;
     overflow-x: clip;
@@ -25,8 +16,7 @@ MOBILE_CSS = r"""<style>
     padding: .82rem .9rem 2.8rem !important;
   }
 
-  /* Madran.net'teki gibi sade bir başlık ve dikey okunabilirlik.
-     Mevcut marka renkleri ve karanlık görünüm aynen kalır. */
+  
   .atlas-brand {
     max-width: 100%;
     line-height: 1.18;
@@ -51,8 +41,7 @@ MOBILE_CSS = r"""<style>
     min-height: 48px !important;
   }
 
-  /* v23 masaüstündeki 6 eşit filtre aynen kalır; mobilde de alt alta düşmez.
-     Scroll yalnızca bu satırda gerçekleşir. */
+  
   .stApp .st-key-atlas_disaster_filter_row,
   .stApp .st-key-home_filter_row {
     display: block;
@@ -114,7 +103,7 @@ MOBILE_CSS = r"""<style>
     font-size: 12px !important;
   }
 
-  /* Afet başlığı ile Sıfırla düğmesi aynı satırda ve görünür kalsın. */
+  
   .stApp .st-key-atlas_disaster_filter_toolbar [data-testid="stHorizontalBlock"] {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) minmax(84px, auto) !important;
@@ -136,9 +125,7 @@ MOBILE_CSS = r"""<style>
     min-height: 40px !important;
   }
 
-  /* Harita alanı ve bilgi paneli: telefonda/tablette gerçek dikey akış.
-     Yalnızca içinde harita bileşeni (iframe) bulunan iki-sütun satırları hedeflenir.
-     Filtre şeritleri ve sıradan iki-sütun bölümleri etkilenmez. */
+  
   .stApp [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] iframe) {
     flex-direction: column !important;
     align-items: stretch !important;
@@ -155,10 +142,9 @@ MOBILE_CSS = r"""<style>
     width: 100%;
     max-width: 100%;
   }
-  /* Haritanın yüksekliğine ve reset düğmesinin harita üstündeki pozisyonuna
-     dokunmuyoruz; iframe içi Leaflet kadrajı yanlışlıkla kesilmesin. */
+  
 
-  /* Tek-sütun okunabilirlik, dokunmaya uygun kontroller ve tablolar. */
+  
   .stApp .quick-facts {gap: 7px; margin: 6px 0 10px;}
   .stApp .quick-facts span {
     font-size: 12px;
@@ -185,7 +171,7 @@ MOBILE_CSS = r"""<style>
   }
   .stApp [data-testid="stTextInput"] input,
   .stApp [data-testid="stTextArea"] textarea {
-    font-size: 16px !important; /* iOS Safari'de odaklanınca otomatik yakınlaşma olmasın. */
+    font-size: 16px !important; 
   }
   .stApp [data-testid="stSelectbox"] [data-baseweb="select"] > div {
     min-height: 46px !important;
@@ -214,5 +200,5 @@ MOBILE_CSS = r"""<style>
 
 
 def mobil_css() -> str:
-    """Dönüşümlü ekran tasarımı: yalnızca <=900px CSS kuralları."""
+    """Streamlit st.html ile kullanılacak, yalnızca stil içeren HTML."""
     return MOBILE_CSS

@@ -598,7 +598,10 @@ with st.sidebar:
 
 # BaseWeb selectbox, acilir yardim ve Gemini butonlari: koyu tema ortak kontrol stili.
 # v24: tek stil bileşeni; masaüstünde yeni boş Markdown bloğu oluşmaz.
-st.markdown(ortak_kontrol_css() + mobil_css(),unsafe_allow_html=True)
+# Koyu tema kontrollerinin v23 CSS'i korunur. Mobil CSS Markdown'a GONDERILMEZ.
+st.markdown(ortak_kontrol_css(), unsafe_allow_html=True)
+# CSS yalnızca st.html ile işlenir; böylece yorumlar Markdown metnine dönüşmez.
+st.html(mobil_css())
 kaydirma_butonu()
 
 # Sayfalar st.navigation üzerinden seçilir; eski st.empty modül yuvası kaldırıldı.

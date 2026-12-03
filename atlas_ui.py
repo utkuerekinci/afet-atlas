@@ -328,6 +328,10 @@ def _iki_ilce_karsilastir(ranked: pd.DataFrame, mode: str, scope: str, city: str
 
 
 def siralama_alani(all_districts:pd.DataFrame,mode:str,city:str,sector:str,preference:str):
+    # Sağdaki bilgi kartındaki bağlantının hedefi. Her iki sekmenin hemen üstünde.
+    # Normal HTML bağlantısıdır: veri hesaplatmaz, Streamlit rerun tetiklemez.
+    assert mode in ('yasam', 'ticaret')
+    st.html(f'<div id="atlas-rankings-{mode}" style="scroll-margin-top:24px"></div>')
     a,b=st.tabs(['Türkiye genelindeki enler','Seçilen ildeki enler'])
     for tab,scope in ((a,'Türkiye geneli'),(b,'İl içi')):
         with tab:
@@ -463,6 +467,21 @@ def yasam_ticaret_sayfasi(mode:str):
         with st.container(key=f'atlas_{mode}_desktop_result'):
             with st.container(border=True):
                 st.markdown('### 📍 '+city)
+                # Masaüstünde sıralamalar ilk ekranın altında kalıyor. Kullanıcıyı
+                # kaydırma yapmaya zorlamak yerine doğrudan sekmelere götür.
+                # Bu kart mobilde zaten gizli; mobildeki yerleşim değişmiyor.
+                st.html(
+                    f'<a href="#atlas-rankings-{mode}" '
+                    'style="display:flex;align-items:center;justify-content:space-between;'
+                    'gap:8px;padding:10px 12px;margin:4px 0 11px;'
+                    'background:#14283d;border:1px solid #3c5873;border-radius:11px;'
+                    'color:#eaf3fa;text-decoration:none;font-size:12px;font-weight:700;'
+                    'line-height:1.5;cursor:pointer" '
+                    'aria-label="Türkiye geneli ve seçilen il sıralamalarına git">'
+                    '<span>📊 Türkiye geneli ve il sıralamalarını gör</span>'
+                    '<span style="color:#ff7d91;font-size:18px" aria-hidden="true">↓</span>'
+                    '</a>'
+                )
                 if not local_rank.empty:
                     aciklama_alani(local_rank,local_meta)
                 il_paneli_gecisleri(name, key=mode)

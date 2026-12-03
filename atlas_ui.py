@@ -119,9 +119,14 @@ def il_paneli_gecisleri(current_module: str, key: str) -> None:
         if st.button(target + ' →', key=f'province_navigation_{key}_{index}',
                      type='primary', use_container_width=True):
             # secilen_il ve harita yakınlaştırma durumu korunur.
-            st.session_state['v34_bolum'] = target
             st.session_state['_atlas_zoom_city'] = True
-            st.rerun()
+            # Sayfa yönetimi aktifse gerçek st.Page yönlendirmesini kullan.
+            pages = st.session_state.get('_atlas_nav_pages', {})
+            if target in pages:
+                st.switch_page(pages[target])
+            else:
+                st.session_state['v34_bolum'] = target
+                st.rerun()
 
 
 def _il_secimi_degisti(widget_key: str):

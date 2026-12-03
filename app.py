@@ -499,27 +499,57 @@ st.markdown("""<style>
 .stApp .st-key-atlas_disaster_filters .filter-strip-title {margin:0!important;padding:0 0 2px!important;}
 </style>""",unsafe_allow_html=True)
 
-# ---------- v4.3: yerleşik hamburger ile açılan menü + katlanabilir analizler ----------
+# ---------- v21: Streamlit'in yerleşik çok sayfalı yönlendirmesi ----------
 MODULES=['Genel Bakış','Afet Analizi','Yaşam Kalitesi','Ticari Potansiyel','Siz Sorun','Yardım','Veri ve Yöntem','Hakkımızda','Yönetici Girişi']
 if 'secilen_il' not in st.session_state:
     st.session_state['secilen_il']='Ankara'
-if st.session_state.get('v34_bolum') not in MODULES:
-    st.session_state['v34_bolum']='Genel Bakış'
-module=st.session_state['v34_bolum']
 
-# v20: Sayfa içeriği tek bir st.empty() konteynerinde değiştiriliyor.
-# Eski widgetları CSS ile gizleme yaklaşımı kaldırıldı.
+
+def _render_genel_bakis() -> None:
+    from atlas_sayfalar.genel_bakis import render
+    render(yardim_ipucu=yardim_ipucu, git_modul=git_modul)
+
+
+def _render_afet_analizi() -> None:
+    from atlas_sayfalar.afet_analizi import render
+    render(yardim_ipucu=yardim_ipucu, deprem_filtreleri=deprem_filtreleri,
+           deprem_bul=deprem_bul, dis_dashboard=dis_dashboard)
+
+
+def _legacy_page_handler(name: str):
+    def render_page():
+        _render_legacy_page(name)
+    return render_page
+
+
+_PAGE_PATHS={
+    'Genel Bakış':'genel-bakis', 'Afet Analizi':'afet-analizi',
+    'Yaşam Kalitesi':'yasam-kalitesi', 'Ticari Potansiyel':'ticari-potansiyel',
+    'Siz Sorun':'siz-sorun', 'Yardım':'yardim', 'Veri ve Yöntem':'veri-ve-yontem',
+    'Hakkımızda':'hakkimizda', 'Yönetici Girişi':'yonetici-girisi',
+}
+PAGES={}
+for _name in MODULES:
+    _handler=(_render_genel_bakis if _name=='Genel Bakış' else
+              _render_afet_analizi if _name=='Afet Analizi' else
+              _legacy_page_handler(_name))
+    PAGES[_name]=st.Page(_handler,title=_name,url_path=_PAGE_PATHS[_name],
+                         default=(_name=='Genel Bakış'))
+_selected_page=st.navigation(list(PAGES.values()),position='hidden')
+module=_selected_page.title
+st.session_state['v34_bolum']=module
+# İl profilindeki geçiş butonları da aynı tanımlı sayfalara gider.
+st.session_state['_atlas_nav_pages']=PAGES
 
 
 def _atlas_menu_sec(target: str) -> None:
-    """Düğmenin normal tek Streamlit rerun'ından önce sayfayı değiştir."""
-    st.session_state['v34_bolum'] = target
+    st.session_state['v34_bolum']=target
+    st.switch_page(PAGES[target])
 
 
 def git_modul(target: str) -> None:
     st.session_state['v34_bolum']=target
-    st.rerun()
-
+    st.switch_page(PAGES[target])
 
 
 # Masaüstünde yatay navigasyon; küçük ekranda yerleşik hamburger menü.
@@ -571,10 +601,7 @@ with st.sidebar:
 st.markdown(ortak_kontrol_css(),unsafe_allow_html=True)
 kaydirma_butonu()
 
-# Sayfa geçişinde eski modülün bütün öğeleri tek bir BlockNode altında kalır.
-# Yeni sayfa bu alanın yeni container içeriği olarak yazılır; harita ve filtreler
-# birbirinden bağımsız "stale" düğümler gibi ekranda asılı kalmaz.
-_atlas_page_mount = st.empty()
+# Sayfalar st.navigation üzerinden seçilir; eski st.empty modül yuvası kaldırıldı.
 
 
 def deprem_kapsami() -> tuple[int,int,float,int]:
@@ -706,120 +733,16 @@ def dis_dashboard(geo,depremler,illers,eslesenler,overview=False):
 # Streamlit önceden gösterilmiş sayfa öğelerini yeni rerun bitene kadar
 # tutabilir. Her modülü aynı st.empty() yuvasındaki yeni BlockNode'a yazmak,
 # eski filtrelerin yeni sayfanın üstünde görünmesini önlemeye yönelik yapısal düzeltmedir.
-with _atlas_page_mount.container():
-    if module=='Genel Bakış':
-        yardim_ipucu('Genel Bakış')
-        try:
-            with st.spinner('Türkiye atlası hazırlanıyor...'):
-                raw, overview_status=veri_yukle()
-                if raw is None:
-                    st.stop()
-                geo=il_sinirlari()
-                districts,provinces=prepare_provinces(raw,geo)
-            # Genel Bakış filtreleri tek satırda, soldan sağa aynı hizada kalır.
-            # Dar ekranlarda yatay kaydırılır; diğer ekranların sütunları etkilenmez.
-            with st.container(key='home_filter_row'):
-                topic_column,filter_column,city_column,district_column=st.columns([1.08,1.08,0.93,1.11],gap='small',wrap=False)
-                with topic_column:
-                    topic=st.selectbox('Keşif alanı',OVERVIEW_TOPICS,key='home_v40_topic',filter_mode=None)
-                labels=available_layers(provinces,topic)
-                if labels:
-                    with filter_column:
-                        layer=st.selectbox('Harita göstergesi',labels,key='home_v40_layer_'+topic,
-                                           help='Haritada renklendirilecek veriyi seç.',filter_mode=None)
-                    with city_column:
-                        city=il_secimi(sorted(provinces['İl'].tolist()),'home_v40',label='Şehir ara / seç')
-                    with district_column:
-                        ilce_arama(districts,'home_v40',label='İlçe ile il bul')
-            if not labels:
-                st.caption('Bu keşif alanına ait harita verisi bulunamadı.')
-            else:
-                layer_data,layer_col,layer_text=layer_frame(provinces,topic,layer)
-                map_column, info_column=st.columns([2.2,1],gap='medium')
-                with map_column:
-                    ortak_harita(geo,layer_data,layer_col,layer_text,'home_v40')
-                city=st.session_state.get('secilen_il',city)
-                details=city_summary(districts,provinces,city,topic,layer,
-                                     safety_snapshot=layer_data if topic=='Doğal afetler' else None)
-                population_text=f'{details["nufus"]:,}'.replace(',','.')
-                words=str(details['text']).split('. ')
-                short='.'.join([]) if not words else '. '.join(words[:2]).rstrip('.')+'.'
-                with info_column:
-                    with st.container(border=True):
-                        st.markdown(f'### 📍 {escape(city)}')
-                        st.markdown(f'<div class="quick-facts"><span>{population_text} nüfus</span><span>{details["ilce"]} ilçe</span></div>',unsafe_allow_html=True)
-                        fact_col, learn_col = st.columns([1.1, 1.25], gap='small', vertical_alignment='center')
-                        with fact_col:
-                            st.markdown(f'<div class="quick-facts"><span>{escape(str(details["key_label"]))}: {escape(str(details["key_value"]))}</span></div>',unsafe_allow_html=True)
-                        with learn_col:
-                            extra_text = genel_bakis_detay_kontrolu(
-                                il_baglam(districts,provinces,city,topic,layer,details),
-                                key='home_city',
-                            )
-                        # Ayrıntı, kısa açıklamanın yerini alır; yanına veya altına
-                        # ikinci kez yazılmaz. Kapatınca Python açıklaması geri gelir.
-                        st.write(extra_text if extra_text else short)
-                        st.markdown('**Bu ili analiz et**')
-                        for idx,target in enumerate(('Afet Analizi','Yaşam Kalitesi','Ticari Potansiyel')):
-                            if st.button(target+' →',key='home_city_nav_'+str(idx),use_container_width=True, type='primary'):
-                                git_modul(target)
-        except Exception:
-            import logging
-            logging.getLogger(__name__).exception('Genel Bakış haritası oluşturulamadı')
-            st.caption('Harita verileri yüklenemedi. Sayfayı yeniden açmayı dene.')
-
-    elif module=='Yaşam Kalitesi':
+# İlk pilot: Genel Bakış ve Afet Analizi kendi sayfa dosyalarındadır.
+# Diğer ekranlar geçiş mimarisi değişirken mevcut render kodunu korur.
+def _render_legacy_page(module: str) -> None:
+    if module=='Yaşam Kalitesi':
         yardim_ipucu('Yaşam Kalitesi')
         yasam_ticaret_sayfasi('yasam')
 
     elif module=='Ticari Potansiyel':
         yardim_ipucu('Ticari Potansiyel')
         yasam_ticaret_sayfasi('ticaret')
-
-    elif module=='Afet Analizi':
-        afetler=['Deprem','Orman yangını','Sel / taşkın','Heyelan','Çığ','Fırtına','Kuraklık']
-        aktif_afet=st.session_state.get('v36_disaster','Deprem')
-        if aktif_afet not in afetler:
-            aktif_afet='Deprem'
-        yardim_ipucu('Afet Analizi')
-        # Başlık/sıfırlama ve tür+yıl+büyüklük+mesafe kutuları aynı filtre alanında.
-        with st.container(key='atlas_disaster_filters'):
-            with st.container(key='atlas_disaster_filter_toolbar'):
-                filtre_title, reset_area = st.columns([5,1.0],gap='small',vertical_alignment='center',wrap=False)
-                with filtre_title:
-                    st.markdown('<div class="filter-strip-title">◉ HARİTA FİLTRELERİ</div>',
-                                unsafe_allow_html=True)
-                with reset_area:
-                    if aktif_afet=='Deprem' and st.button('↺ Sıfırla',key='v45_reset_deprem',
-                                   help='2025 yılı ve M ≥ 4.5 başlangıç filtrelerine dön.',
-                                   use_container_width=True):
-                        for widget_key in ('v45_year_start','v45_year_end','v45_min_m','v45_distance'):
-                            st.session_state.pop(widget_key,None)
-                        st.session_state.update(_atlas_y0=2025,_atlas_y1=2025,_atlas_m=4.5,_atlas_mesafe=0)
-                        st.rerun()
-            with st.container(key='atlas_disaster_filter_row'):
-                tur_kutusu, y0_kutusu, y1_kutusu, buyukluk_kutusu, mesafe_kutusu = st.columns(
-                    [1.12, 0.95, 0.95, 1.12, 1.48],gap='small',wrap=False)
-                with tur_kutusu:
-                    disaster=st.selectbox('Afet türü',afetler,key='v36_disaster',
-                                          help='Haritada gösterilecek afet türünü seç.',filter_mode=None)
-                if disaster=='Deprem':
-                    y0,y1,m,distance=deprem_filtreleri((y0_kutusu,y1_kutusu,buyukluk_kutusu,mesafe_kutusu))
-                else:
-                    # Aynı satırın kalan kutuları diğer afet türlerinde veri yılı
-                    # ve varsa gösterge için kullanılır.
-                    y0=y1=m=distance=None
-                    diger_filtre_sutunlari=(y0_kutusu,y1_kutusu,buyukluk_kutusu,mesafe_kutusu)
-        if disaster=='Deprem':
-            try:
-                with st.spinner('USGS deprem analizi yapılıyor...'):
-                    geo,depremler,illers,eslesenler=deprem_bul(y0,y1,m,distance)
-                dis_dashboard(geo,depremler,illers,eslesenler)
-            except Exception as exc:
-                st.error('Deprem verisi yüklenemedi.')
-                st.code(str(exc))
-        else:
-            diger_afet_sayfasi(disaster,filtre_sutunlari=diger_filtre_sutunlari)
 
     elif module=='Siz Sorun':
         y0,y1,m,distance=deprem_kapsami()
@@ -1035,24 +958,30 @@ with _atlas_page_mount.container():
     - **“Neden Bu İlçe Birinci?”** sıralama, ağırlık ve katkılardan otomatik hesaplanır.
     """)
 
-    # Yönetici girişi yalnızca ana sayfanın en altındaki küçük kilitte görünür.
-    # Buton gerçek bir Streamlit widget'ıdır: session_state üzerinden yönetici ekranını açar.
-    if module == 'Genel Bakış':
-        st.markdown('<div class="atlas-footer-rule"></div>', unsafe_allow_html=True)
-        footer_left, footer_lock, footer_right = st.columns(
-            [3.5, 0.35, 3.2], gap='small', vertical_alignment='center'
-        )
-        with footer_left:
-            st.markdown('<div class="atlas-footer-text">◉ AFET ATLAS · TÜRKİYE BÖLGESEL ANALİZ</div>',
-                        unsafe_allow_html=True)
-        with footer_lock:
-            with st.container(key='atlas_footer_lock'):
-                if st.button('🔒', key='footer_admin', type='tertiary',
-                             help='Yönetici girişi'):
-                    git_modul('Yönetici Girişi')
-        with footer_right:
-            st.markdown('<div class="atlas-footer-text atlas-footer-text-right">BBY261 · Python · Google ADK · Gemini · v4.12</div>',
-                        unsafe_allow_html=True)
-    else:
-        st.markdown('<div class="footer-brand"><span>◉ AFET ATLAS · TÜRKİYE BÖLGESEL ANALİZ</span><span>BBY261 · Python · Google ADK · Gemini · v4.12</span></div>',
+
+
+# st.navigation tarafından seçilen sayfa çalıştırılır; tüm sayfalar her turda
+# koşul kontrolünden geçip kendilerini yeniden çizmez.
+_selected_page.run()
+
+# Yönetici girişi yalnızca ana sayfanın en altındaki küçük kilitte görünür.
+# Buton gerçek bir Streamlit widget'ıdır: session_state üzerinden yönetici ekranını açar.
+if module == 'Genel Bakış':
+    st.markdown('<div class="atlas-footer-rule"></div>', unsafe_allow_html=True)
+    footer_left, footer_lock, footer_right = st.columns(
+        [3.5, 0.35, 3.2], gap='small', vertical_alignment='center'
+    )
+    with footer_left:
+        st.markdown('<div class="atlas-footer-text">◉ AFET ATLAS · TÜRKİYE BÖLGESEL ANALİZ</div>',
                     unsafe_allow_html=True)
+    with footer_lock:
+        with st.container(key='atlas_footer_lock'):
+            if st.button('🔒', key='footer_admin', type='tertiary',
+                         help='Yönetici girişi'):
+                git_modul('Yönetici Girişi')
+    with footer_right:
+        st.markdown('<div class="atlas-footer-text atlas-footer-text-right">BBY261 · Python · Google ADK · Gemini · v4.12</div>',
+                    unsafe_allow_html=True)
+else:
+    st.markdown('<div class="footer-brand"><span>◉ AFET ATLAS · TÜRKİYE BÖLGESEL ANALİZ</span><span>BBY261 · Python · Google ADK · Gemini · v4.12</span></div>',
+                unsafe_allow_html=True)

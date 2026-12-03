@@ -16,7 +16,7 @@ Türkiye'nin 81 ilini ve 973 ilçesini; doğal afet göstergeleri, yaşam koşul
 
 | Başlangıç — Deprem analizi prototipi | Güncel sürüm — Bölgesel analiz platformu |
 | :---: | :---: |
-| ![Afet Atlas'ın ilk deprem analizi prototipi: ilk filtreler ve henüz tamamlanmamış harita alanı](docs/screenshots/01-ilk-deprem-prototipi.webp) | ![Afet Atlas'ın güncel sürümünde 81 ili kapsayan etkileşimli Türkiye haritası](docs/screenshots/11-guncel-genel-bakis-yasam.webp) |
+| ![Afet Atlas'ın ilk deprem analizi prototipi: ilk filtreler ve henüz tamamlanmamış harita alanı](docs/screenshots/01-ilk-deprem-prototipi.webp) | ![Afet Atlas'ın güncel sürümünde 81 ili kapsayan etkileşimli Türkiye haritası](docs/screenshots/31-genel-bakis-2026-aralik.webp) |
 
 İlk aşamada proje, USGS deprem kayıtlarını yıl, büyüklük ve il sınırına yakınlık filtreleriyle karşılaştıran tek ekranlı bir uygulamaydı. Güncel sürümde aynı çalışma; **afet göstergeleri, ilçe yaşam koşulları, sektörel ticari analiz, Google ADK / Gemini destekli açıklamalar ve yetkili veri yönetimi** içeren çok modüllü bir yapıya dönüştü. Aşağıdaki görseller bu gelişimin farklı aşamalarından alınmıştır.
 
@@ -37,6 +37,21 @@ Türkiye'nin 81 ilini ve 973 ilçesini; doğal afet göstergeleri, yaşam koşul
 | **Veri yönetimi** | Yetkili giriş, CSV/JSON doğrulaması, ayrı özel GitHub veri deposuna yayınlama ve sürüm geçmişi |
 
 Uygulama üç ana soruyu birlikte ele alır: **Bir ilde hangi göstergeler öne çıkıyor?** **İlçeler hangi tercihlere göre sıralanıyor?** **Bu sonuçların arkasında hangi veri ve model ağırlıkları var?** Genel Bakış sayfası bütünleşik bir giriş sunarken ayrıntılı bölümler her analizin filtrelerini ve gerekçelerini ayrı gösterir.
+
+## Güncel uygulama görünümü — 3 Aralık 2026
+
+Aşağıdaki ekran görüntüleri, uygulamanın **3 Aralık 2026 tarihli masaüstü görünümünü** belgeliyor. Haritalarda seçili il, analiz türü ve gösterge değerleri görüntünün alındığı andaki filtrelere aittir; sabit veya güncel sonuç garantisi değildir. Projenin daha önceki aşamalarına ait kayıtlar bir sonraki kronolojik bölümde ayrıca gösterilmiştir.
+
+| Genel Bakış — Türkiye haritası ve il bilgi paneli | Afet Analizi — deprem filtreleri ve il kayıtları |
+| :---: | :---: |
+| ![Genel Bakış sayfasında 2025 nüfus haritası, Ankara seçimi ve il bilgi paneli](docs/screenshots/31-genel-bakis-2026-aralik.webp) | ![Afet Analizi sayfasında altı yatay filtre, deprem haritası ve Ankara deprem kayıtları](docs/screenshots/32-afet-deprem-filtreleri-2026-aralik.webp) |
+
+| Yaşam Kalitesi — ilçe seçiminin açıklanması | Ticari Potansiyel — sektörel fırsat puanları |
+| :---: | :---: |
+| ![Yaşam Kalitesi sayfasında Adana seçimi ve Neden Bu İlçe Birinci açıklaması](docs/screenshots/34-yasam-kalitesi-harita-2026-aralik.webp) | ![Ticari Potansiyel sayfasında yeme içme sektörü için illerin fırsat puanları ve Adana açıklaması](docs/screenshots/37-ticari-potansiyel-harita-2026-aralik.webp) |
+
+**Öne çıkan kullanım akışı:** Haritadan veya filtrelerden il seç → seçilen ilin göstergelerini ve gerekçeli sonucu gör → **İlk 10 sıralaması** bağlantısıyla listeye git ya da **⚖️ 2 ilçeyi karşılaştır** bağlantısıyla karşılaştırma alanını aç. Bu iki hızlı erişim, Yaşam Kalitesi ve Ticari Potansiyel sayfalarında bulunur.
+
 
 ## Geliştirme süreci — kronolojik ekran görüntüleri
 
@@ -100,15 +115,13 @@ Genel Bakış ekranı farklı keşif alanlarını tek sayfada sunan bir yapıya 
 
 ![v4 döneminde sel ve taşkın verisi için il düzeyi değerlendirme ekranı](docs/screenshots/30-gelisim-sel-taskin-v4.webp)
 
-### 9. Sonraki geliştirmeler — güncel Afet Atlas
+### 9. Sonraki geliştirmeler — yeni arayüz ve kullanılabilirlik
 
-İzleyen sürümlerde koyu temalı menü sistemi, yedi afet göstergesinden oluşan birleşik proje endeksi, ilçe karşılaştırmaları, ticari harita etiketleri, sınırlı Gemini hata telafisi, sağ alt kaydırma düğmesi ve kullanıcı adı/parola korumalı veri yönetimi geliştirildi. Yetkili yönetici girişi, son düzenlemede **Genel Bakış'ın altındaki küçük kilit simgesine** taşındı.
+İzleyen geliştirmelerde koyu tema, masaüstü üst menüsü ve mobil hamburger menüsü, il seçildiğinde haritayı yakınlaştırma, farklı modüller arasında il bilgisini koruma, yedi afet katmanının filtreleri, ilçe karşılaştırmaları, ticari harita puan etiketleri ve yöneticiye özel veri yönetimi eklendi. Yaşam Kalitesi ve Ticari Potansiyel sayfalarına **İlk 10 sıralaması** ve **2 ilçeyi karşılaştır** hızlı erişimleri de getirildi.
 
-| Güncel Ticari Potansiyel haritası | Güncel Yönetici Paneli |
-| :---: | :---: |
-| ![Güncel uygulamada sektörel fırsat puanlarıyla Türkiye haritası](docs/screenshots/19-guncel-ticari-firsat.webp) | ![Güncel uygulamada yetkili veri yükleme paneli](docs/screenshots/25-guncel-yonetici-veri-yukleme.webp) |
+Bu aşamanın masaüstü ekranları, yukarıdaki **Güncel uygulama görünümü — 3 Aralık 2026** bölümünde; açık karşılaştırma ve yakınlaştırılmış il haritası örnekleri ise aşağıdaki ilgili modül açıklamalarında yer almaktadır. Yönetici paneline ait daha önce kaydedilmiş ekran görüntüleri, yetkilendirme bölümünde korunmuştur.
 
-Bu gelişim dizisi **eski sürümlerin çalışan arayüzleri ile güncel sürümü** birlikte gösterir. Güncel modüllerin ayrıntıları, veri kapsamları ve yöntem sınırları sonraki bölümlerde açıklanmaktadır.
+Bu kronoloji, erken prototiplerin sınırlılıklarını güncel uygulamanın özellikleriyle karıştırmadan projenin gelişimini belgeliyor.
 
 ---
 
@@ -122,21 +135,25 @@ Bu gelişim dizisi **eski sürümlerin çalışan arayüzleri ile güncel sürü
 - **Ticari hareketlilik:** İl bazında ticari ön inceleme puanlarının harita üzerinde karşılaştırılması.
 - **Doğal afetler:** Yedi afet bileşeninden oluşturulmuş proje güvenlik endeksinin il bazında karşılaştırılması.
 
-Haritadaki iller seçilebilir. Seçilen il için kısa bir özet ve ilgili analiz sayfasına yönlendirme bulunur. Sayfanın sağ altındaki kırmızı kaydırma düğmesi sayfa konumuna göre aşağı/yukarı yön değiştirir.
+Haritadaki iller seçilebilir. İl seçildikten sonra bilgi panelinde nüfus ve ilçe gibi özet göstergeler ile **Afet Analizi**, **Yaşam Kalitesi** ve **Ticari Potansiyel** sayfalarına geçiş düğmeleri yer alır. Harita katmanı, şehir seçimi ve ilçe arama filtreleri üst sıradadır. Sağ alttaki kaydırma düğmesi sayfa konumuna göre yön değiştirir.
 
-| Ticari hareketlilik | Doğal afetler |
+![Genel Bakış: Ankara seçilmişken Türkiye haritası ve nüfus bilgi kartı](docs/screenshots/31-genel-bakis-2026-aralik.webp)
+
+Önceki ekran kayıtlarında Genel Bakış'ın diğer iki katmanı da görülebilir:
+
+| Ticari hareketlilik katmanı (önceki kayıt) | Doğal afetler katmanı (önceki kayıt) |
 | :---: | :---: |
-| ![Genel Bakış ticari katman](docs/screenshots/12-guncel-genel-bakis-ticaret.webp) | ![Genel Bakış doğal afet endeksi](docs/screenshots/13-guncel-genel-bakis-afet.webp) |
+| ![Önceki sürümün Genel Bakış ticari katman örneği](docs/screenshots/12-guncel-genel-bakis-ticaret.webp) | ![Önceki sürümün Genel Bakış afet katmanı örneği](docs/screenshots/13-guncel-genel-bakis-afet.webp) |
 
 > Haritada gösterilen **“Güvenlik skoru (%)”**, afet yaşanma olasılığı değildir. Geçmiş kayıtların normalize edilip ağırlıklandırılmasıyla elde edilen karşılaştırmalı model değeridir. Yüksek puan, seçilen modelde daha düşük kayıtlı faaliyet düzeyini ifade eder.
 
 ### 2. Afet Analizi: Yedi farklı veri katmanı
 
-**Afet Analizi** bölümünde deprem için başlangıç/bitiş yılı, minimum büyüklük, il sınırına yakınlık ve incelenecek il seçilebilir. Harita; il eşleşmeleri, olay puanları, sıralamalar ve ilgili kayıtları gösterebilir.
+**Afet Analizi** sayfasında deprem için **altı filtre tek yatay sırada** bulunur: haritada incelenecek il, afet türü, başlangıç yılı, bitiş yılı, minimum büyüklük ve il sınırına yakınlık. Deprem haritası, seçilen zaman ve konum ölçütlerine göre olay puanlarını gösterir. İl bilgi panelinde eşleşen kayıtlar ve olay puanı; aşağıda da il sıralaması, deprem sayıları ve karşılaştırma endeksi görülebilir. Diğer afet türlerinde veri kapsamına uygun filtreler kullanılır.
 
-![Deprem analizinde filtreler ve Türkiye haritası](docs/screenshots/15-guncel-deprem-filtreleri.webp)
-
-![Seçilen ile ait deprem kayıtları ve sıralama](docs/screenshots/16-guncel-deprem-kayitlari.webp)
+| Deprem haritası ve filtreler | İl sıralaması ve kayıtların karşılaştırılması |
+| :---: | :---: |
+| ![Altı deprem filtresi, harita ve Ankara deprem kayıtları](docs/screenshots/32-afet-deprem-filtreleri-2026-aralik.webp) | ![Afet Analizi sayfasındaki il sıralaması tablosu ve karşılaştırma göstergeleri](docs/screenshots/33-afet-deprem-il-siralamasi-2026-aralik.webp) |
 
 Deprem dışındaki altı katman aynı kapsamda **eşit ayrıntıya sahip değildir**. Uygulama, elde bulunan veri ve rapor türünü birbirinden ayırır:
 
@@ -158,11 +175,17 @@ Bir ilin raporda yer almaması, o ilde **sıfır afet yaşandığı** anlamına 
 
 Yaşam Kalitesi bölümü, **2025 ilçe nüfusu** ile **2022 İlçe SEGE sıralamasını** temel alan bölgesel göstergeleri birleştirir. Mevcut veri kapsamı elverdiğinde ulaşım kayıtları da değerlendirmeye katılır.
 
-Kullanıcı **Dengeli**, **Daha sakin** veya **Daha hareketli** yaşam tercihlerinden birini seçebilir. Ardından hem Türkiye genelindeki hem de seçilen ilin ilçeleri arasındaki sıralamaları inceleyebilir. **“Neden Bu İlçe Birinci?”** bölümünde birincinin puanı, alternatif ilçeyle farkı ve kullanılan göstergelerin ağırlıkları açıklanır. **İki ilçeyi karşılaştır** alanı, iki ilçeyi aynı kapsamda değerlendirmeye imkân verir.
+Kullanıcı **Dengeli**, **Daha sakin** veya **Daha hareketli** yaşam tercihlerinden birini seçebilir. Haritadan bir ile tıkladığında seçim vurgulanır; il bilgi panelindeki **“Neden Bu İlçe Birinci?”** açıklaması seçilen il ve tercihe göre değerlendirme sunar. **Türkiye genelindeki enler** ve **Seçilen ildeki enler** sekmeleri, ilçeleri tablo ve grafiklerle karşılaştırır.
 
-![Yaşam Kalitesi haritası ve tercih kontrolü](docs/screenshots/17-guncel-yasam-kalitesi.webp)
+Sağdaki bilgi panelindeki **İlk 10 sıralaması** bağlantısı listeye, **⚖️ 2 ilçeyi karşılaştır** bağlantısı ise karşılaştırma alanına hızlı erişim sağlar. Karşılaştırma alanında önce iller ve ardından ilçeler seçilir; iki ilçenin nüfus, SEGE ve tercih uyumu göstergeleri yan yana gösterilir.
 
-![Türkiye geneli ilçe yaşam tercihi sıralaması](docs/screenshots/18-guncel-yasam-ilce-siralama.webp)
+| İl haritası ve birincilik gerekçesi | Türkiye geneli ilk 10 ilçe |
+| :---: | :---: |
+| ![Yaşam Kalitesi haritasında Adana ve ilçe birincilik gerekçesi](docs/screenshots/34-yasam-kalitesi-harita-2026-aralik.webp) | ![Yaşam Kalitesi Türkiye geneli ilk 10 ilçe tablosu ve çubuk grafiği](docs/screenshots/35-yasam-turkiye-ilk10-2026-aralik.webp) |
+
+| Açılmış iki ilçe karşılaştırması | İl seçildikten sonra haritanın yakınlaştırılması |
+| :---: | :---: |
+| ![Yaşam Kalitesinde Kayseri Hacılar ve Artvin Merkez için örnek karşılaştırma paneli](docs/screenshots/36-yasam-iki-ilce-karsilastirma-2026-aralik.webp) | ![Yaşam Kalitesinde Adana'ya yakınlaştırılmış harita ve iki hızlı erişim bağlantısı](docs/screenshots/38-yasam-il-yakinlastirma-2026-aralik.webp) |
 
 **Modelin sınırı:** Tercih uyumu puanı, 2025 yılında yapılmış bireysel memnuniyet araştırması değildir. SEGE-2022 de kendi yayım döneminin sosyoekonomik profilini yansıtır; 2025'in doğrudan ölçümü olarak değerlendirilmez.
 
@@ -170,9 +193,9 @@ Kullanıcı **Dengeli**, **Daha sakin** veya **Daha hareketli** yaşam tercihler
 
 Ticari Potansiyel bölümü dört sektör için ayrı karşılaştırma sunar: **Yeme-içme**, **Market / perakende**, **Hizmetler** ve **Lojistik / depolama**. Sektöre göre nüfus, yaklaşık yoğunluk, SEGE, OSM işletme kayıtları ve uygun durumlarda ulaşım göstergeleri birlikte değerlendirilir. Yeterli ve karşılaştırılabilir veri yoksa ilgili bileşen puandan çıkarılır ve kullanılan ağırlıklar yeniden düzenlenir.
 
-**Harita göstergesi** üzerinden *Sektörel fırsat puanı* veya *İlçe sayısı* seçildiğinde ilgili değerler illerin üzerinde yazılır. Sıralama, gerekçeli ilçe açıklamaları, iki ilçe karşılaştırması ve OSM işletme/ulaşım kayıtlarını inceleme bölümleri bulunur.
+**Harita göstergesi** üzerinden *Sektörel fırsat puanı* veya *İlçe sayısı* seçildiğinde ilgili değerler illerin üzerinde yazılır. Sağdaki panel, seçilen ilde sektöre göre öne çıkan ilçeyi ve **“Neden Bu İlçe Birinci?”** gerekçesini gösterir. **İlk 10 sıralaması** ve **⚖️ 2 ilçeyi karşılaştır** hızlı erişimleri, aşağıdaki sıralama ve karşılaştırma alanlarına yönlendirir. OSM işletme/ulaşım kayıtlarını inceleme bölümleri de bulunur.
 
-![Sektör seçimi ve il üzerinde sektörel fırsat puanları](docs/screenshots/19-guncel-ticari-firsat.webp)
+![Ticari Potansiyel: yeme-içme sektöründe fırsat puanları haritası ve seçilen ilin açıklaması](docs/screenshots/37-ticari-potansiyel-harita-2026-aralik.webp)
 
 OSM tablosu **resmî işyeri sicili değildir**. OSM işletme sayıları gerçek müşteri trafiği, ulaşım durak sayıları yaya akışı ve modelin fırsat puanı da kâr/ciro tahmini olarak yorumlanmamalıdır. Kira verisi, ortak karşılaştırma için yeterli kapsama sahip olmadığında puana katılmaz.
 

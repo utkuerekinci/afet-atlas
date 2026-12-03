@@ -339,26 +339,40 @@ def _siralamaya_ve_karsilastirmaya_gecis(mode: str, *, location: str) -> None:
                 '</a>'
             )
         with second:
-            st.button('2 ilçeyi karşılaştır',
+            st.button('⚖️ 2 ilçeyi karşılaştır',
                       key=f'atlas_compare_jump_{mode}_{location}',
                       use_container_width=True,
                       on_click=_karsilastirmayi_ac, args=(mode,))
-    # Yalnızca bu iki hızlı erişim butonunu eşit yükseklikte tut.
+    # İlk 10 bağlantısı ile görsel tutarlılık; karşılaştırma butonu işlevi değişmez.
+    # Metin dar ekranlarda kesilmek yerine alt satıra geçebilir.
     st.html(f"""<style>
 .st-key-atlas_{mode}_quick_links_{location} [data-testid="stButton"] button {{
-    min-height:62px!important;padding:9px 8px!important;
-    background:#14283d!important;border:1px solid #3c5873!important;
-    border-radius:11px!important;color:#eaf3fa!important;
-    font-size:12px!important;font-weight:700!important;
-    line-height:1.35!important;white-space:normal!important;
-     overflow:visible!important;text-overflow:clip!important;
+    min-height:62px!important; padding:9px 8px!important;
+    background:#14283d!important; border:1px solid #3c5873!important;
+    border-radius:11px!important; color:#ff94a6!important;
+    font-size:12px!important; font-weight:700!important;
+    line-height:1.35!important; white-space:normal!important;
+    overflow:visible!important; text-overflow:clip!important;
+    display:flex!important; align-items:center!important;
+    justify-content:space-between!important; gap:5px!important;
+    text-align:left!important; cursor:pointer!important;
 }}
 .st-key-atlas_{mode}_quick_links_{location} [data-testid="stButton"] button p,
- .st-key-atlas_{mode}_quick_links_{location} [data-testid="stButton"] button span {{
-     white-space:normal!important;overflow:visible!important;
-     text-overflow:clip!important;overflow-wrap:break-word!important;
-     word-break:normal!important;max-width:100%!important;
-     text-align:center!important;
+.st-key-atlas_{mode}_quick_links_{location} [data-testid="stButton"] button span {{
+    color:#ff94a6!important; white-space:normal!important;
+    overflow:visible!important; text-overflow:clip!important;
+    overflow-wrap:break-word!important; word-break:normal!important;
+    max-width:100%!important; text-align:left!important;
+}}
+.st-key-atlas_{mode}_quick_links_{location} [data-testid="stButton"] button::after {{
+    content:"↓"; color:#ff7d91; font-size:17px;
+    font-weight:700; line-height:1; flex:0 0 auto;
+}}
+.st-key-atlas_{mode}_quick_links_{location} [data-testid="stButton"] button:hover {{
+    border-color:#f04e66!important; background:#1a3047!important;
+}}
+.st-key-atlas_{mode}_quick_links_{location} [data-testid="stButton"] button:focus-visible {{
+    outline:2px solid #ff94a6!important; outline-offset:2px!important;
 }}
 </style>""")
 

@@ -285,20 +285,28 @@ def _karsilastirmayi_ac(mode: str) -> None:
     active = st.session_state.get(f'atlas_rank_tab_{mode}', 'Türkiye genelindeki enler')
     scope_id = 'ilici' if active == 'Seçilen ildeki enler' else 'ulusal'
     st.session_state[f'atlas_cmp_{mode}_{scope_id}'] = True
-    # Yalnızca bu tıklamada hedefe kaydır; filtre değişince kendi kendine gitme.
-    st.session_state[f'_atlas_compare_focus_{mode}'] = scope_id
+    # Tekrarlı tıklamalarda JS içeriği değişsin: Streamlit aynı HTML bloğunu
+    # yeniden oluşturmadığında, önceki sabit script ikinci kez çalışmayabilir.
+    # Her düğme tıklaması yeni ve tek kullanımlık bir kaydırma isteğidir.
+    counter_key = f'_atlas_compare_click_counter_{mode}'
+    click_id = int(st.session_state.get(counter_key, 0)) + 1
+    st.session_state[counter_key] = click_id
+    st.session_state[f'_atlas_compare_focus_{mode}'] = (scope_id, click_id)
 
 
-def _karsilastirmaya_kaydir(mode: str, scope_id: str) -> None:
-    """Açık expander başlığını ekrana getir; tekrar rerun oluşturma."""
+def _karsilastirmaya_kaydir(mode: str, scope_id: str, click_id: int) -> None:
+    """Her düğme tıklamasında açık karşılaştırma başlığına yeniden kaydır."""
     assert mode in ('yasam', 'ticaret')
     assert scope_id in ('ulusal', 'ilici')
+    assert isinstance(click_id, int) and click_id > 0
     # Sabit, uygulama içi CSS seçicisi. İl/ilçe kullanıcı girdisi JS'e eklenmez.
     selector = f'.st-key-atlas_cmp_{mode}_{scope_id}'
     st.html(f"""
 <script>
 (() => {{
   const selector = '{selector}';
+  // Her tıklamada benzersiz değer: React aynı scripti atlayamasın.
+  const clickId = {click_id};
   let attempts = 0;
   const scrollToCompare = () => {{
     const container = document.querySelector(selector);
@@ -311,7 +319,8 @@ def _karsilastirmaya_kaydir(mode: str, scope_id: str) -> None:
     }}
     const heading = container.querySelector('summary') || container;
     heading.style.scrollMarginTop = '24px';
-    heading.scrollIntoView({{behavior: 'smooth', block: 'start'}});
+    // İlk tıklamadan sonra expander açık olsa da her yeni istekte kaydır.
+    if (clickId > 0) heading.scrollIntoView({{behavior: 'smooth', block: 'start'}});
   }};
   requestAnimationFrame(scrollToCompare);
 }})();
@@ -462,8 +471,10 @@ def siralama_alani(all_districts:pd.DataFrame,mode:str,city:str,sector:str,prefe
     # Üst karttaki düğme tıklandıysa, sekme/expander Streamlit tarafında
     # açıldıktan sonra sadece bir kez ilgili başlığa kaydır.
     focus = st.session_state.pop(f'_atlas_compare_focus_{mode}', None)
-    if focus in ('ulusal', 'ilici'):
-        _karsilastirmaya_kaydir(mode, focus)
+    if isinstance(focus, tuple) and len(focus) == 2:
+        scope_id, click_id = focus
+        if scope_id in ('ulusal', 'ilici'):
+            _karsilastirmaya_kaydir(mode, scope_id, click_id)
 
 
 def _mobil_il_kartina_odaklan(mode: str, city: str) -> None:

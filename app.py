@@ -472,10 +472,8 @@ st.markdown("""<style>
 .stApp .st-key-home_filter_row {overflow-x:auto!important;overflow-y:visible!important;}
 .stApp .st-key-atlas_disaster_filter_row [data-testid="stHorizontalBlock"] {
  display:grid!important;
- grid-template-columns:minmax(135px,1.12fr) minmax(125px,.95fr)
-                       minmax(125px,.95fr) minmax(142px,1.12fr)
-                       minmax(168px,1.48fr)!important;
- min-width:725px!important;
+ grid-template-columns:repeat(6,minmax(160px,1fr))!important;
+ min-width:1030px!important;
  gap:.55rem!important;align-items:start!important;
 }
 .stApp .st-key-home_filter_row [data-testid="stHorizontalBlock"] {
@@ -684,10 +682,13 @@ def dis_dashboard(geo,depremler,illers,eslesenler,overview=False):
                 f'<span>En büyük M {depremler.mag.max():.1f}</span>'
                 f'<span>{len(eslesenler)} il-olay eşleşmesi</span></div>',unsafe_allow_html=True)
     display=illers[['İl','Toplam puan','Deprem sayısı','Karşılaştırma endeksi']].copy()
-    selected=il_secimi(sorted(display.İl),'overview' if overview else 'disaster',label='Haritada incelenecek il')
+    # İl seçimi artık haritanın üzerinde, diğer afet filtreleriyle aynı satırda.
+    selected=st.session_state.get('secilen_il','Ankara')
     map_column, info_column=st.columns([2.1,1],gap='medium')
     with map_column:
-        ortak_harita(geo,display,'Toplam puan','Olay puanı','overview' if overview else 'disaster',rerun_scope='fragment')
+        # Harita tıklaması üst filtredeki il kutusunu da aynı anda güncellesin.
+        # Harita dışındaki filtreyi fragment tek başına yeniden çizemez.
+        ortak_harita(geo,display,'Toplam puan','Olay puanı','overview' if overview else 'disaster',rerun_scope='app')
     selected=st.session_state.get('secilen_il',selected)
     with info_column:
       with st.container(border=True):

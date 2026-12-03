@@ -279,9 +279,87 @@ def sayisal_ayrintilar_alani(ranked:pd.DataFrame, meta:dict):
                              'İkincinin katkısı','Katkı farkı'] if c in factors]
         st.dataframe(factors[columns],hide_index=True,use_container_width=True)
 
+def _karsilastirmayi_ac(mode: str) -> None:
+    """Aktif sıralama sekmesindeki karşılaştırmayı düğmeden aç."""
+    assert mode in ('yasam', 'ticaret')
+    active = st.session_state.get(f'atlas_rank_tab_{mode}', 'Türkiye genelindeki enler')
+    scope_id = 'ilici' if active == 'Seçilen ildeki enler' else 'ulusal'
+    st.session_state[f'atlas_cmp_{mode}_{scope_id}'] = True
+    # Yalnızca bu tıklamada hedefe kaydır; filtre değişince kendi kendine gitme.
+    st.session_state[f'_atlas_compare_focus_{mode}'] = scope_id
+
+
+def _karsilastirmaya_kaydir(mode: str, scope_id: str) -> None:
+    """Açık expander başlığını ekrana getir; tekrar rerun oluşturma."""
+    assert mode in ('yasam', 'ticaret')
+    assert scope_id in ('ulusal', 'ilici')
+    # Sabit, uygulama içi CSS seçicisi. İl/ilçe kullanıcı girdisi JS'e eklenmez.
+    selector = f'.st-key-atlas_cmp_{mode}_{scope_id}'
+    st.html(f"""
+<script>
+(() => {{
+  const selector = '{selector}';
+  let attempts = 0;
+  const scrollToCompare = () => {{
+    const container = document.querySelector(selector);
+    const expander = container?.querySelector('details');
+    // Streamlit yeni sekmeyi ve genişlemiş kutuyu DOM'a işleyene kadar bekle.
+    if (!container || container.getClientRects().length === 0 ||
+        (expander && !expander.open)) {{
+      if (++attempts < 150) requestAnimationFrame(scrollToCompare);
+      return;
+    }}
+    const heading = container.querySelector('summary') || container;
+    heading.style.scrollMarginTop = '24px';
+    heading.scrollIntoView({{behavior: 'smooth', block: 'start'}});
+  }};
+  requestAnimationFrame(scrollToCompare);
+}})();
+</script>
+""", unsafe_allow_javascript=True)
+
+
+def _siralamaya_ve_karsilastirmaya_gecis(mode: str, *, location: str) -> None:
+    """İl kartından sıralama ve iki ilçeyi karşılaştırmaya hızlı erişim."""
+    assert mode in ('yasam', 'ticaret')
+    assert location in ('mobile', 'desktop')
+    with st.container(key=f'atlas_{mode}_quick_links_{location}'):
+        first, second = st.columns([1, 1], gap='small', wrap=False)
+        with first:
+            st.html(
+                f'<a href="#atlas-rankings-{mode}" '
+                'style="box-sizing:border-box;display:flex;align-items:center;'
+                'justify-content:space-between;gap:5px;width:100%;min-height:62px;'
+                'padding:9px 8px;background:#14283d;border:1px solid #3c5873;'
+                'border-radius:11px;color:#eaf3fa;text-decoration:none;'
+                'font-size:12px;font-weight:700;line-height:1.35;cursor:pointer" '
+                'aria-label="Türkiye geneli ve seçilen il sıralamalarına git">'
+                '<span>📊 İlk 10 sıralaması</span>'
+                '<span style="color:#ff7d91;font-size:17px" aria-hidden="true">↓</span>'
+                '</a>'
+            )
+        with second:
+            st.button('⚖️ İki ilçeyi karşılaştır',
+                      key=f'atlas_compare_jump_{mode}_{location}',
+                      use_container_width=True,
+                      on_click=_karsilastirmayi_ac, args=(mode,))
+    # Yalnızca bu iki hızlı erişim butonunu eşit yükseklikte tut.
+    st.html(f"""<style>
+.st-key-atlas_{mode}_quick_links_{location} [data-testid="stButton"] button {{
+    min-height:62px!important;padding:9px 8px!important;
+    background:#14283d!important;border:1px solid #3c5873!important;
+    border-radius:11px!important;color:#eaf3fa!important;
+    font-size:12px!important;font-weight:700!important;
+    line-height:1.35!important;white-space:normal!important;
+}}
+</style>""")
+
+
 def _iki_ilce_karsilastir(ranked: pd.DataFrame, mode: str, scope: str, city: str, score: str):
     """Önce il, sonra alfabetik ilçe: iki tarafta bağımsız seçim."""
-    with st.expander('İki ilçeyi karşılaştır', expanded=False):
+    scope_id = 'ilici' if scope == 'İl içi' else 'ulusal'
+    with st.expander('İki ilçeyi karşılaştır', expanded=False,
+                     key=f'atlas_cmp_{mode}_{scope_id}', on_change='rerun'):
         st.caption('Önce il, ardından karşılaştırmak istediğin ilçeyi seç.')
         if len(ranked) < 2:
             st.info('Karşılaştırma için en az iki ilçe bulunmalı.')
@@ -332,7 +410,8 @@ def siralama_alani(all_districts:pd.DataFrame,mode:str,city:str,sector:str,prefe
     # Normal HTML bağlantısıdır: veri hesaplatmaz, Streamlit rerun tetiklemez.
     assert mode in ('yasam', 'ticaret')
     st.html(f'<div id="atlas-rankings-{mode}" style="scroll-margin-top:24px"></div>')
-    a,b=st.tabs(['Türkiye genelindeki enler','Seçilen ildeki enler'])
+    a,b=st.tabs(['Türkiye genelindeki enler','Seçilen ildeki enler'],
+                key=f'atlas_rank_tab_{mode}', on_change='rerun')
     for tab,scope in ((a,'Türkiye geneli'),(b,'İl içi')):
         with tab:
             rank,meta=sirala_ilceler(all_districts,mode,scope,city,sector,preference)
@@ -358,6 +437,11 @@ def siralama_alani(all_districts:pd.DataFrame,mode:str,city:str,sector:str,prefe
             st.download_button('Bu kapsamın sıralamasını indir',rank.to_csv(index=False).encode('utf-8-sig'),
                                file_name=f"afet_atlas_{mode}_{'turkiye' if scope=='Türkiye geneli' else city}.csv",
                                mime='text/csv',key=f'download_{mode}_{scope}')
+    # Üst karttaki düğme tıklandıysa, sekme/expander Streamlit tarafında
+    # açıldıktan sonra sadece bir kez ilgili başlığa kaydır.
+    focus = st.session_state.pop(f'_atlas_compare_focus_{mode}', None)
+    if focus in ('ulusal', 'ilici'):
+        _karsilastirmaya_kaydir(mode, focus)
 
 
 def _mobil_il_kartina_odaklan(mode: str, city: str) -> None:
@@ -459,6 +543,7 @@ def yasam_ticaret_sayfasi(mode:str):
         with st.container(key=f'atlas_{mode}_mobile_result'):
             with st.container(border=True):
                 st.markdown('### 📍 '+city)
+                _siralamaya_ve_karsilastirmaya_gecis(mode, location='mobile')
                 if not local_rank.empty:
                     aciklama_alani(local_rank,local_meta,key_suffix='_mobile')
                 il_paneli_gecisleri(name, key=mode+'_mobile')
@@ -467,21 +552,7 @@ def yasam_ticaret_sayfasi(mode:str):
         with st.container(key=f'atlas_{mode}_desktop_result'):
             with st.container(border=True):
                 st.markdown('### 📍 '+city)
-                # Masaüstünde sıralamalar ilk ekranın altında kalıyor. Kullanıcıyı
-                # kaydırma yapmaya zorlamak yerine doğrudan sekmelere götür.
-                # Bu kart mobilde zaten gizli; mobildeki yerleşim değişmiyor.
-                st.html(
-                    f'<a href="#atlas-rankings-{mode}" '
-                    'style="display:flex;align-items:center;justify-content:space-between;'
-                    'gap:8px;padding:10px 12px;margin:4px 0 11px;'
-                    'background:#14283d;border:1px solid #3c5873;border-radius:11px;'
-                    'color:#eaf3fa;text-decoration:none;font-size:12px;font-weight:700;'
-                    'line-height:1.5;cursor:pointer" '
-                    'aria-label="Türkiye geneli ve seçilen il sıralamalarına git">'
-                    '<span>📊 Türkiye geneli ve il sıralamalarını gör</span>'
-                    '<span style="color:#ff7d91;font-size:18px" aria-hidden="true">↓</span>'
-                    '</a>'
-                )
+                _siralamaya_ve_karsilastirmaya_gecis(mode, location='desktop')
                 if not local_rank.empty:
                     aciklama_alani(local_rank,local_meta)
                 il_paneli_gecisleri(name, key=mode)

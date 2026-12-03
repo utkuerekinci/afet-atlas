@@ -339,7 +339,7 @@ def _siralamaya_ve_karsilastirmaya_gecis(mode: str, *, location: str) -> None:
                 '</a>'
             )
         with second:
-            st.button('⚖️ İki ilçeyi karşılaştır',
+            st.button('2 ilçeyi karşılaştır',
                       key=f'atlas_compare_jump_{mode}_{location}',
                       use_container_width=True,
                       on_click=_karsilastirmayi_ac, args=(mode,))
@@ -351,6 +351,14 @@ def _siralamaya_ve_karsilastirmaya_gecis(mode: str, *, location: str) -> None:
     border-radius:11px!important;color:#eaf3fa!important;
     font-size:12px!important;font-weight:700!important;
     line-height:1.35!important;white-space:normal!important;
+     overflow:visible!important;text-overflow:clip!important;
+}}
+.st-key-atlas_{mode}_quick_links_{location} [data-testid="stButton"] button p,
+ .st-key-atlas_{mode}_quick_links_{location} [data-testid="stButton"] button span {{
+     white-space:normal!important;overflow:visible!important;
+     text-overflow:clip!important;overflow-wrap:break-word!important;
+     word-break:normal!important;max-width:100%!important;
+     text-align:center!important;
 }}
 </style>""")
 

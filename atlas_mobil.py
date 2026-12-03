@@ -1,8 +1,25 @@
 """Afet Atlas: 900px ve altındaki ekranlar için mobil CSS."""
 
 MOBILE_CSS = r"""<style>
+/* Masaüstü: eski sağ il kartı görünür, mobil alternatif DOM'da saklıdır. */
+.stApp .st-key-atlas_yasam_mobile_result,
+.stApp .st-key-atlas_ticaret_mobile_result { display: none !important; }
 
 @media screen and (max-width: 900px) {
+  /* Mobil: seçili ilin açıklaması haritanın hemen ardından gösterilir;
+     sıralamalar kartın ALTINDA kalır. Masaüstünün sağ paneline dokunulmaz. */
+  .stApp .st-key-atlas_yasam_mobile_result,
+  .stApp .st-key-atlas_ticaret_mobile_result {
+    display: block !important;
+    width: 100%; min-width: 0;
+    scroll-margin-top: 14px;
+  }
+  .stApp .st-key-atlas_yasam_desktop_result,
+  .stApp .st-key-atlas_ticaret_desktop_result { display: none !important; }
+  .stApp .st-key-atlas_yasam_mobile_result [data-testid="stVerticalBlockBorderWrapper"],
+  .stApp .st-key-atlas_ticaret_mobile_result [data-testid="stVerticalBlockBorderWrapper"] {
+    max-width: 100%;
+  }
   
   [data-testid="stMain"] {
     max-width: 100%;
@@ -43,7 +60,9 @@ MOBILE_CSS = r"""<style>
 
   
   .stApp .st-key-atlas_disaster_filter_row,
-  .stApp .st-key-home_filter_row {
+  .stApp .st-key-home_filter_row,
+  .stApp .st-key-atlas_yasam_filter_row,
+  .stApp .st-key-atlas_ticaret_filter_row {
     display: block;
     width: 100%;
     max-width: 100%;
@@ -58,7 +77,9 @@ MOBILE_CSS = r"""<style>
     border-radius: 7px;
   }
   .stApp .st-key-atlas_disaster_filter_row::before,
-  .stApp .st-key-home_filter_row::before {
+  .stApp .st-key-home_filter_row::before,
+  .stApp .st-key-atlas_yasam_filter_row::before,
+  .stApp .st-key-atlas_ticaret_filter_row::before {
     content: "Filtreleri görmek için sağa kaydır  →";
     display: block;
     width: max-content;
@@ -77,7 +98,9 @@ MOBILE_CSS = r"""<style>
     gap: 8px !important;
     align-items: start !important;
   }
-  .stApp .st-key-home_filter_row [data-testid="stHorizontalBlock"] {
+  .stApp .st-key-home_filter_row [data-testid="stHorizontalBlock"],
+  .stApp .st-key-atlas_yasam_filter_row [data-testid="stHorizontalBlock"],
+  .stApp .st-key-atlas_ticaret_filter_row [data-testid="stHorizontalBlock"] {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(168px, 168px)) !important;
     width: max-content !important;
@@ -85,18 +108,21 @@ MOBILE_CSS = r"""<style>
     gap: 8px !important;
     align-items: start !important;
   }
-  .stApp :is(.st-key-atlas_disaster_filter_row, .st-key-home_filter_row)
+  .stApp :is(.st-key-atlas_disaster_filter_row, .st-key-home_filter_row,
+              .st-key-atlas_yasam_filter_row, .st-key-atlas_ticaret_filter_row)
     [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
     flex: none !important;
     width: 100% !important;
     max-width: none !important;
     min-width: 0 !important;
   }
-  .stApp :is(.st-key-atlas_disaster_filter_row, .st-key-home_filter_row)
+  .stApp :is(.st-key-atlas_disaster_filter_row, .st-key-home_filter_row,
+              .st-key-atlas_yasam_filter_row, .st-key-atlas_ticaret_filter_row)
     [data-testid="stSelectbox"] [data-baseweb="select"] > div {
     min-height: 46px !important;
   }
-  .stApp :is(.st-key-atlas_disaster_filter_row, .st-key-home_filter_row)
+  .stApp :is(.st-key-atlas_disaster_filter_row, .st-key-home_filter_row,
+              .st-key-atlas_yasam_filter_row, .st-key-atlas_ticaret_filter_row)
     [data-testid="stSelectbox"] label p {
     line-height: 1.25 !important;
     white-space: nowrap !important;

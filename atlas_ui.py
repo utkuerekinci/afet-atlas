@@ -82,6 +82,8 @@ def ortak_harita(sinirlar: dict, province: pd.DataFrame, col: str,
         if new in set(province['İl']) and new != chosen:
             st.session_state['secilen_il'] = new
             st.session_state['_atlas_zoom_city'] = True
+            if key in ('yasam', 'ticaret'):
+                st.session_state['_atlas_mobile_focus'] = (key, new)
             _harita_yenile(rerun_scope)
     v=pd.to_numeric(province[col],errors='coerce').dropna()
     if not v.empty:
@@ -132,6 +134,9 @@ def il_paneli_gecisleri(current_module: str, key: str) -> None:
 def _il_secimi_degisti(widget_key: str):
     st.session_state['secilen_il'] = st.session_state[widget_key]
     st.session_state['_atlas_zoom_city'] = True
+    mode = widget_key.removeprefix('il_select_')
+    if mode in ('yasam', 'ticaret'):
+        st.session_state['_atlas_mobile_focus'] = (mode, st.session_state['secilen_il'])
 
 
 def il_secimi(illist: list[str], key: str, label: str = 'Şehir seç'):
@@ -157,6 +162,9 @@ def _ilce_arama_degisti(widget_key: str, lookup: dict[str, str]):
     if value and value in lookup:
         st.session_state['secilen_il'] = lookup[value]
         st.session_state['_atlas_zoom_city'] = True
+        mode = widget_key.removeprefix('district_search_')
+        if mode in ('yasam', 'ticaret'):
+            st.session_state['_atlas_mobile_focus'] = (mode, st.session_state['secilen_il'])
 
 
 def ilce_arama(df: pd.DataFrame, key: str, label: str = 'İlçe ile il bul'):
@@ -226,7 +234,7 @@ def _bar(df: pd.DataFrame, score: str, n: int = 10):
                             'staticPlot': False, 'responsive': True})
 
 
-def aciklama_alani(ranked:pd.DataFrame, meta:dict):
+def aciklama_alani(ranked:pd.DataFrame, meta:dict, *, key_suffix: str = ''):
     """Özgün yorumu ve Gemini düğmesini göster; sayısal tablo ayrı bölümde kalır."""
     data=neden_birinci(ranked,meta)
     if 'hata' in data:return
@@ -251,7 +259,7 @@ def aciklama_alani(ranked:pd.DataFrame, meta:dict):
         summary = ' '.join(words[:48]).rstrip(' ,;:.') + ('…' if len(words)>48 else '')
     st.write(summary)
     gemini_yorum_butonu(ilce_baglam(ranked, meta, data),
-                        key='ilce_'+meta['mod']+'_'+meta['kapsam'].replace(' ','_'))
+                        key='ilce_'+meta['mod']+'_'+meta['kapsam'].replace(' ','_')+key_suffix)
 
 
 def sayisal_ayrintilar_alani(ranked:pd.DataFrame, meta:dict):
@@ -348,6 +356,37 @@ def siralama_alani(all_districts:pd.DataFrame,mode:str,city:str,sector:str,prefe
                                mime='text/csv',key=f'download_{mode}_{scope}')
 
 
+def _mobil_il_kartina_odaklan(mode: str, city: str) -> None:
+    """İl seçildiğinde mobilde görünür bilgi kartına kaydır (masaüstünde pasif)."""
+    if st.session_state.get('_atlas_mobile_focus') != (mode, city):
+        return
+    # Yeniden çalıştırmada yeniden kaydırmamak için olayı bir kez tüket.
+    st.session_state.pop('_atlas_mobile_focus', None)
+    # mode yalnızca fonksiyonu çağıran iki sabit mod değerinden gelir.
+    assert mode in ('yasam', 'ticaret')
+    selector = '.st-key-atlas_' + mode + '_mobile_result'
+    st.html(f"""
+<script>
+(() => {{
+  if (!window.matchMedia('(max-width: 900px)').matches) return;
+  const selector = '{selector}';
+  // React/Streamlit yerleşimi bitince hedefi kaydır. Mevcut sayfa dışında
+  // başka bir öğeyi bulup kaydırmıyoruz; masaüstünde hiçbir eylem yok.
+  let tries = 0;
+  const findAndFocus = () => {{
+    const el = document.querySelector(selector);
+    if (el && el.getBoundingClientRect().height > 0) {{
+      el.scrollIntoView({{behavior: 'smooth', block: 'start'}});
+    }} else if (++tries < 12) {{
+      window.requestAnimationFrame(findAndFocus);
+    }}
+  }};
+  window.requestAnimationFrame(() => window.requestAnimationFrame(findAndFocus));
+}})();
+</script>
+""", unsafe_allow_javascript=True)
+
+
 def yasam_ticaret_sayfasi(mode:str):
     df,status=veri_yukle()
     if df is None: return None
@@ -376,25 +415,28 @@ def yasam_ticaret_sayfasi(mode:str):
             options+=['OSM yeme-içme kaydı','OSM perakende kaydı','OSM hizmet kaydı',
                       'OSM lojistik kaydı','OSM ulaşım kaydı']
 
-    if mode=='ticaret':
-        filtre, sektor_kutusu, ilkutusu, ilcekutusu=st.columns([1.08,1.08,1.0,1.18],gap='small')
-    else:
-        filtre, tercih_kutusu, ilkutusu, ilcekutusu=st.columns([1.08,1.08,1.0,1.18],gap='small')
-        with tercih_kutusu:
-            pref=st.selectbox('Yaşam tercihi',['Dengeli','Daha sakin','Daha hareketli'],
-                              key='v34_preference')
-    with filtre:
-        layer=st.selectbox('Harita göstergesi',options,key=mode+'_layer',filter_mode=None)
-    if mode=='ticaret':
-        with sektor_kutusu:
-            sector=st.selectbox('Analiz edilecek sektör',list(SEKTOR_AGIRLIKLARI),key='v34_sektor',filter_mode=None)
-        province=province.merge(ticari_firsat_il_katmani(df,sector),on='İl',validate='one_to_one')
-    else:
-        sector='Yeme-içme'
-    with ilkutusu:
-        city=il_secimi(sorted(province.İl.tolist()),mode,label='Şehir ara / seç')
-    with ilcekutusu:
-        ilce_arama(df,mode,label='İlçe ile il bul')
+    # Masaüstünde mevcut 4 sütun oranı korunur. Mobilde bu ortak filtre
+    # şeridi CSS ile tek satırda yatay kaydırılabilir hale gelir.
+    with st.container(key=f'atlas_{mode}_filter_row'):
+        filtre, ikinci_kutusu, ilkutusu, ilcekutusu = st.columns(
+            [1.08, 1.08, 1.0, 1.18], gap='small', wrap=False)
+        if mode=='yasam':
+            with ikinci_kutusu:
+                pref=st.selectbox('Yaşam tercihi',['Dengeli','Daha sakin','Daha hareketli'],
+                                  key='v34_preference')
+        with filtre:
+            layer=st.selectbox('Harita göstergesi',options,key=mode+'_layer',filter_mode=None)
+        if mode=='ticaret':
+            with ikinci_kutusu:
+                sector=st.selectbox('Analiz edilecek sektör',list(SEKTOR_AGIRLIKLARI),
+                                    key='v34_sektor',filter_mode=None)
+            province=province.merge(ticari_firsat_il_katmani(df,sector),on='İl',validate='one_to_one')
+        else:
+            sector='Yeme-içme'
+        with ilkutusu:
+            city=il_secimi(sorted(province.İl.tolist()),mode,label='Şehir ara / seç')
+        with ilcekutusu:
+            ilce_arama(df,mode,label='İlçe ile il bul')
     map_area, place_panel=st.columns([3.0,1.0],gap='small')
     if mode=='ticaret':
         pref='Dengeli'
@@ -406,12 +448,24 @@ def yasam_ticaret_sayfasi(mode:str):
             st.caption(f'Harita sektörü: **{sector}** · Her ilin ulusal ölçekte en yüksek puanlı üç ilçesinin ortalaması.')
     city=st.session_state.get('secilen_il',city)
     local_rank,local_meta=sirala_ilceler(df,mode,'İl içi',city,sector,pref)
+    # Mobilde harita ve il bilgisi ardışık görünür. Önceki düzende harita
+    # sütunundaki sıralamalar, sağdaki il kartından önce geliyordu.
+    # Masaüstü kartı aşağıda kendi sağ sütununda aynen korunuyor.
+    with map_area:
+        with st.container(key=f'atlas_{mode}_mobile_result'):
+            with st.container(border=True):
+                st.markdown('### 📍 '+city)
+                if not local_rank.empty:
+                    aciklama_alani(local_rank,local_meta,key_suffix='_mobile')
+                il_paneli_gecisleri(name, key=mode+'_mobile')
+        _mobil_il_kartina_odaklan(mode, city)
     with place_panel:
-        with st.container(border=True):
-            st.markdown('### 📍 '+city)
-            if not local_rank.empty:
-                aciklama_alani(local_rank,local_meta)
-            il_paneli_gecisleri(name, key=mode)
+        with st.container(key=f'atlas_{mode}_desktop_result'):
+            with st.container(border=True):
+                st.markdown('### 📍 '+city)
+                if not local_rank.empty:
+                    aciklama_alani(local_rank,local_meta)
+                il_paneli_gecisleri(name, key=mode)
     # Sıralamalar yalnızca HARİTA sütununda yer alır. Sağdaki il kartının
     # altına uzanmaz; harita genişliğiyle aynı sol hizaya sahiptir.
     with map_area:
